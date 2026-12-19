@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US hospital volume and revenue</title>
+<meta name="claude:search" content="Interactive dashboard of patient volume and revenue for about 4,800 US acute care hospitals, built from CMS Medicare cost reports for 2018 to 2023. Filter by year, state, hospital type, ownership and rural or urban, and read trends in discharges, payer mix, gross charges, net patient revenue, margins and accounts receivable days. Includes a searchable hospital explorer. A revenue cycle and hospital finance analytics dashboard in a clean newspaper style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7eded);--muted:light-dark(#555c62,#9fabad);
+--rule:light-dark(#dcdfe2,#28353a);--panel:light-dark(#f3f6f6,#132024);--teal:light-dark(#0b5d63,#5cbcc1);
+--teal-ink:light-dark(#ffffff,#08292c);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);
+--s3:light-dark(#00b894,#00a888);--neg:light-dark(#ec4647,#eb6263);--pos:light-dark(#257de0,#338ced)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4.2vw,48px);max-width:24ch}
+h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:6px}
+h3{font-size:16px;font-weight:600;margin:0 0 2px}
+p{margin:0 0 10px;max-width:70ch}
+.sub{color:var(--muted);font-size:15px;margin-top:10px}
+.small{font-size:13px;color:var(--muted)}
+header.band{border-bottom:1px solid var(--rule);padding-bottom:16px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 12px;margin-top:20px;align-items:end}
+.filters label{display:grid;gap:3px;font-size:13px;color:var(--muted);flex:1 1 140px;max-width:220px}
+select,input[type=search],button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:8px 10px}
+button{cursor:pointer;background:var(--panel)}
+button.primary{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;gap:4px;overflow-x:auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+nav.tabs a{flex:none;color:var(--muted);text-decoration:none;padding:12px 12px 10px;min-height:44px;border-bottom:3px solid transparent;font-weight:500}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--teal)}
+section.view{display:none}section.view.on{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:28px}
+.kpi{padding:14px 14px 14px 0;border-right:1px solid var(--rule);padding-left:14px}
+.kpi:first-child{padding-left:0}
+.kpi b{display:block;font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:clamp(26px,3vw,36px);line-height:1.1}
+.kpi span{font-size:13px;color:var(--muted);display:block}
+.chg.up{color:var(--s1)}.chg.down{color:var(--neg)}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px);margin-top:8px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{margin-bottom:28px}
+.card .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.chart{width:100%;position:relative}
+svg{display:block;overflow:visible}
+svg text{fill:var(--muted);font:12px Inter,system-ui,sans-serif}
+svg .lab{fill:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ruled{border-top:2px solid var(--ink)}
+.ruled div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.ruled div span{color:var(--muted);font-size:14px}
+.ruled div b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:24px;white-space:nowrap}
+.ruled p{font-size:13px;color:var(--muted);margin-top:8px}
+.bars .row{display:grid;grid-template-columns:minmax(70px,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;cursor:pointer;border-radius:4px}
+.bars .row:hover,.bars .row:focus-visible{background:var(--panel)}
+.bars .track{height:18px;background:transparent}
+.bars .fill{height:100%;background:var(--teal);border-radius:0 4px 4px 0}
+.bars .val{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.bars .name{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fall .row{display:grid;grid-template-columns:minmax(110px,13em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.fall .track{height:22px;position:relative}
+.fall .fill{position:absolute;top:0;height:100%;border-radius:3px}
+.fall .val{text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:6px}summary{cursor:pointer;color:var(--teal);font-size:14px;min-height:32px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--muted);font-size:13px}
+th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var(--teal)}
+.scroll{overflow-x:auto}
+#hospTable tbody tr{cursor:pointer}#hospTable tbody tr:hover,#hospTable tbody tr.sel{background:var(--panel)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 260px;max-width:420px}
+.detail{background:var(--panel);border-radius:8px;padding:clamp(16px,2.5vw,28px);margin-bottom:24px}
+.detail .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:14px 0}
+.detail .facts div span{display:block;font-size:13px;color:var(--muted)}
+.detail .facts div b{font-size:20px;font-weight:600}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.4;max-width:260px;z-index:20;display:none}
+#tip b{font-weight:600}
+.note{border-left:3px solid var(--teal);padding:2px 0 2px 12px;color:var(--muted);font-size:14px;margin:8px 0 18px}
+.about h3{margin-top:22px;font-size:17px}
+.about li{margin-bottom:6px;max-width:75ch}
+.about code{font-size:14px}
+#loading{padding:40px 0;color:var(--muted)}
+footer.band{border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.kpi{border-right:0;padding-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1 id="finding">US hospital patient volume and revenue, 2018 to 2023</h1>
+    <p class="sub" id="scope">Acute care hospitals that file Medicare cost reports. Source: CMS Hospital Provider Cost Report, data.cms.gov.</p>
+    <form class="filters" id="filters" onsubmit="return false">
+      <label>Year<select id="fYear"></select></label>
+      <label>State<select id="fState"><option value="">All states</option></select></label>
+      <label>Hospital type<select id="fType"><option value="">All types</option></select></label>
+      <label>Ownership<select id="fOwn"><option value="">All ownership</option></select></label>
+      <label>Area<select id="fGeo"><option value="">Rural and urban</option></select></label>
+      <button type="button" id="reset">Reset filters</button>
+    </form>
+  </div>
+</header>
+<nav class="tabs" aria-label="Dashboard views">
+  <a href="#overview">Overview</a><a href="#volume">Patient volume</a><a href="#revenue">Revenue</a><a href="#hospitals">Hospitals</a><a href="#about">About the data</a>
+</nav>
+<main class="band"><div class="wrap">
+<div id="loading">Loading hospital data (about 2.8 MB)…</div>
+
+<section class="view" id="v-overview">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card" id="trendCard">
+      <div class="head"><h2>Revenue grew faster than patient volume</h2></div>
+      <p class="small">Each line is indexed to its first year (= 100), so lines on different scales can share one axis. Totals include every hospital that filed a full-year report that year, and that number shifts a little from year to year.</p>
+      <div class="legend" id="trendLegend"></div>
+      <div class="chart" id="trendChart"></div>
+      <details><summary>Show the numbers</summary><div class="scroll" id="trendTable"></div></details>
+    </div>
+    <aside class="ruled" id="ruled"></aside>
+  </div>
+</section>
+
+<section class="view" id="v-volume">
+  <div class="card">
+    <div class="head"><h2>Discharges by payer</h2><span class="small">Inpatient discharges, all years</span></div>
+    <div class="legend" id="payerLegend"></div>
+    <div class="chart" id="payerChart"></div>
+    <p class="note">Traditional Medicare (Title XVIII) and Medicaid (Title XIX) exclude patients in Medicare Advantage and managed Medicaid plans, which fall into "All other" along with commercial insurance and self-pay. The shrinking blue band is mostly patients moving to Medicare Advantage, not fewer older patients.</p>
+    <details><summary>Show the numbers</summary><div class="scroll" id="payerTable"></div></details>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Occupancy rate</h3><p class="small">Inpatient days ÷ bed-days available</p><div class="chart" id="occChart"></div></div>
+    <div class="card"><h3>Average length of stay</h3><p class="small">Inpatient days ÷ discharges</p><div class="chart" id="alosChart"></div></div>
+  </div>
+  <div class="card">
+    <div class="head"><h2 id="stateHead">States by discharges</h2><span class="small">Select a state to filter the dashboard</span></div>
+    <div class="bars" id="stateBars"></div>
+  </div>
+</section>
+
+<section class="view" id="v-revenue">
+  <div class="grid">
+    <div class="card">
+      <div class="head"><h2 id="fallHead">From charges to net revenue</h2></div>
+      <p class="small">Hospitals bill list prices (gross charges). Payers pay contracted rates, so most of each charge is written off as a contractual allowance. What is left is net patient revenue, the money hospitals actually expect to collect.</p>
+      <div class="fall" id="fall"></div>
+    </div>
+    <aside class="ruled" id="ruled2"></aside>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Net revenue per adjusted discharge</h3><p class="small">Net patient revenue ÷ adjusted discharges (inpatient discharges scaled up for outpatient work)</p><div class="chart" id="nprChart"></div></div>
+    <div class="card"><h3>Net-to-gross ratio</h3><p class="small">Cents collected per dollar charged</p><div class="chart" id="ntgChart"></div></div>
+  </div>
+  <div class="card">
+    <div class="head"><h2 id="histHead">How many hospitals made money</h2><span class="small">Total margin = net income ÷ (net patient revenue + other income)</span></div>
+    <div class="legend"><span><i style="background:var(--neg)"></i>Lost money</span><span><i style="background:var(--pos)"></i>Made money</span></div>
+    <div class="chart" id="histChart"></div>
+  </div>
+</section>
+
+<section class="view" id="v-hospitals">
+  <div class="detail" id="detail" hidden></div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search hospital or city" aria-label="Search hospital or city">
+    <span class="small" id="count"></span>
+  </div>
+  <div class="scroll"><table id="hospTable" class="stack"><thead></thead><tbody></tbody></table></div>
+  <p><button type="button" id="more">Show 50 more</button></p>
+</section>
+
+<section class="view about" id="v-about">
+  <h2>About the data</h2>
+  <p>All figures come from the <a href="https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report">CMS Hospital Provider Cost Report</a>, a public use file built from the annual Medicare cost reports (form CMS-2552-10) that every Medicare-certified hospital files. Nothing is estimated or made up.</p>
+  <h3>What is included</h3>
+  <ul>
+    <li><b>Years:</b> CMS files 2018 to 2023. A file year is the federal fiscal year in which a hospital's own reporting year begins (for example, file 2023 holds reports beginning October 2022 to September 2023).</li>
+    <li><b>Hospitals:</b> short-term acute care, critical access and children's hospitals. Psychiatric, rehabilitation and long-term care hospitals are left out because their volume is not comparable.</li>
+    <li><b>One report per hospital per year:</b> when a hospital filed two reports in a year (a change of owner or of fiscal year-end), the longest one is kept, so months are not counted twice.</li>
+    <li><b>Full years only:</b> reports covering fewer than 330 or more than 400 days are left out of totals.</li>
+  </ul>
+  <h3>How it was checked</h3>
+  <ul>
+    <li>Sample hospitals were compared field by field with data.cms.gov (for example Cleveland Clinic, 2023, and Summa Health, 2021): discharges, patient days, gross and net revenue, expenses, net income and receivables matched exactly.</li>
+    <li>Values that cannot be right were blanked, never guessed: zero or negative revenue or expenses, bed counts that disagree with bed-days available, and ratios outside a believable range (for example AR days outside 10 to 150).</li>
+  </ul>
+  <h3>Definitions</h3>
+  <ul>
+    <li><b>Discharges:</b> inpatients who left the hospital in the year (Worksheet S-3).</li>
+    <li><b>Gross charges:</b> total patient revenue at list prices (Worksheet G-2).</li>
+    <li><b>Net patient revenue:</b> gross charges minus contractual allowances and discounts (Worksheet G-3).</li>
+    <li><b>Net-to-gross ratio:</b> net patient revenue ÷ gross charges.</li>
+    <li><b>Net revenue per adjusted discharge:</b> net patient revenue ÷ (discharges × gross charges ÷ inpatient gross charges).</li>
+    <li><b>Patient-care margin:</b> (net patient revenue − operating expense) ÷ net patient revenue. It is negative for most hospitals because grants, investment income and other operating income are reported separately as other income.</li>
+    <li><b>Total margin:</b> net income ÷ (net patient revenue + other income).</li>
+    <li><b>Net AR days:</b> (accounts receivable − allowance for uncollectible accounts) ÷ (net patient revenue ÷ 365), shown as the median hospital, because balance sheets in cost reports vary in how they are prepared.</li>
+    <li><b>Rural or urban:</b> from the hospital's location (CMS rural areas carry CBSA codes starting 999). The cost report's own flag was not used, because it also marks urban hospitals that reclassified as rural for Medicare payment.</li>
+  </ul>
+  <h3>Limits</h3>
+  <ul>
+    <li>Cost reports are filed months after a year ends and CMS refreshes past years; this copy has a few rows fewer than the current CMS release (6,103 vs 6,109 reports for 2023).</li>
+    <li>Payer columns cover traditional Medicare and Medicaid only; commercial insurance and Medicare Advantage are not split out in this file.</li>
+    <li>Cost reports are filed by hospital, not health system, and accounting choices differ between hospitals. Compare trends and medians rather than single numbers.</li>
+  </ul>
+  <p class="small">Cleaned tables (CSV), the data dictionary and the Python scripts that produced every number are in the project folder.</p>
+</section>
+</div></main>
+<footer class="band"><div class="wrap">Built from public CMS data. Money is in US dollars, not adjusted for inflation.</div></footer>
+<div id="tip" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+{
+const D = window.HOSPITAL_DATA;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H = D.hospitals, R = D.rows, L = D.labels, YEARS = D.years, N = R.y.length;
+const STATE_NAMES = {AK:'Alaska',AL:'Alabama',AR:'Arkansas',AZ:'Arizona',CA:'California',CO:'Colorado',CT:'Connecticut',DC:'District of Columbia',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',IA:'Iowa',ID:'Idaho',IL:'Illinois',IN:'Indiana',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',MA:'Massachusetts',MD:'Maryland',ME:'Maine',MI:'Michigan',MN:'Minnesota',MO:'Missouri',MS:'Mississippi',MT:'Montana',NC:'North Carolina',ND:'North Dakota',NE:'Nebraska',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NV:'Nevada',NY:'New York',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',PR:'Puerto Rico',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VA:'Virginia',VT:'Vermont',WA:'Washington',WI:'Wisconsin',WV:'West Virginia',WY:'Wyoming',GU:'Guam',VI:'Virgin Islands',MP:'Northern Mariana Islands',AS:'American Samoa'};
+const stName = c => STATE_NAMES[c] || c;
+
+/* ---------- formatting ---------- */
+const money = k => { // input in thousands of dollars
+  if (k == null || !isFinite(k)) return '—';
+  const v = k * 1000, a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (a >= 1e12) return s + '$' + (a / 1e12).toFixed(2) + 'T';
+  if (a >= 1e9) return s + '$' + (a / 1e9).toFixed(a >= 1e10 ? 0 : 1) + 'B';
+  if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(a >= 1e8 ? 0 : 1) + 'M';
+  return s + '$' + Math.round(a / 1e3) + 'K';
+};
+const dollars = v => v == null || !isFinite(v) ? '—' : '$' + Math.round(v).toLocaleString('en-US');
+const num = v => v == null || !isFinite(v) ? '—' : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 1 : 2) + 'M' : Math.round(v).toLocaleString('en-US');
+const pct = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v * 100).toFixed(d) + '%';
+const days = v => v == null || !isFinite(v) ? '—' : v.toFixed(1) + ' days';
+const chg = (a, b) => (a == null || b == null || !b) ? null : a / b - 1;
+
+/* ---------- filters ---------- */
+const F = {year: YEARS[YEARS.length - 1], state: '', type: '', own: '', geo: ''};
+const fill = (sel, labels, nameFn = x => x) => labels.map((l, i) => [i, l]).filter(([, l]) => l !== 'Unknown')
+  .sort((a, b) => nameFn(a[1]).localeCompare(nameFn(b[1])))
+  .forEach(([i, l]) => sel.insertAdjacentHTML('beforeend', `<option value="${i}">${esc(nameFn(l))}</option>`));
+YEARS.slice().reverse().forEach(y => $('fYear').insertAdjacentHTML('beforeend', `<option>${y}</option>`));
+fill($('fState'), L.state, stName); fill($('fType'), L.facility_type); fill($('fOwn'), L.ownership); fill($('fGeo'), L.geography);
+
+const keep = i => { // does row i pass the non-year filters?
+  const h = R.h[i];
+  return (F.state === '' || H.state[h] == F.state) && (F.type === '' || H.facility_type[h] == F.type)
+    && (F.own === '' || H.ownership[h] == F.own) && (F.geo === '' || H.geography[h] == F.geo);
+};
+
+/* ---------- aggregation ---------- */
+// Sum a field over rows; ratios use only rows where both parts are reported.
+function agg(rows) {
+  const s = {n: rows.length, dis: 0, mcr: 0, mcd: 0, pd: 0, bd: 0, beds: 0, gross: 0, npr: 0, opex: 0, unc: 0,
+    ntgN: 0, ntgD: 0, adjN: 0, adjD: 0, tmN: 0, tmD: 0, pcN: 0, pcD: 0, occN: 0, occD: 0, losN: 0, losD: 0, payD: 0, ucN: 0, ucD: 0};
+  const ar = [];
+  for (const i of rows) {
+    const dis = R.discharges[i], gross = R.gross_patient_revenue[i], npr = R.net_patient_revenue[i], gip = R.gross_inpatient_revenue[i],
+      opex = R.operating_expense[i], ni = R.net_income[i], oi = R.other_income[i] || 0, pd = R.patient_days[i], bd = R.bed_days_available[i];
+    if (dis != null) { s.dis += dis; if (R.discharges_medicare[i] != null) { s.mcr += R.discharges_medicare[i]; s.mcd += R.discharges_medicaid[i] || 0; s.payD += dis; } }
+    if (pd != null) s.pd += pd;
+    if (R.beds[i] != null) s.beds += R.beds[i];
+    if (gross != null) s.gross += gross;
+    if (npr != null) s.npr += npr;
+    if (opex != null) s.opex += opex;
+    if (R.uncompensated_care_cost[i] != null) s.unc += R.uncompensated_care_cost[i];
+    if (npr != null && gross != null) { s.ntgN += npr; s.ntgD += gross; }
+    if (npr != null && dis >= 25 && gross != null && gip > 0) { s.adjN += npr; s.adjD += dis * gross / gip; }
+    if (ni != null && npr != null) { s.tmN += ni; s.tmD += npr + oi; }
+    if (npr != null && opex != null) { s.pcN += npr - opex; s.pcD += npr; }
+    if (pd != null && bd > 0) { s.occN += pd; s.occD += bd; }
+    if (pd != null && dis > 0) { s.losN += pd; s.losD += dis; }
+    if (R.uncompensated_care_cost[i] != null && opex != null) { s.ucN += R.uncompensated_care_cost[i]; s.ucD += opex; }
+    const nar = R.net_accounts_receivable[i];
+    if (nar != null && npr > 0) { const d = nar / (npr / 365); if (d >= 10 && d <= 150) ar.push(d); }
+  }
+  const r = (a, b) => b > 0 ? a / b : null;
+  s.ntg = r(s.ntgN, s.ntgD); s.nprAdj = r(s.adjN * 1000, s.adjD); s.tm = r(s.tmN, s.tmD); s.pc = r(s.pcN, s.pcD);
+  s.occ = r(s.occN, s.occD); s.alos = r(s.losN, s.losD); s.mcrShare = r(s.mcr, s.payD); s.mcdShare = r(s.mcd, s.payD);
+  s.ucPct = r(s.ucN, s.ucD); s.allowance = s.ntgD - s.ntgN;
+  ar.sort((a, b) => a - b); s.arDays = ar.length ? (ar.length % 2 ? ar[(ar.length - 1) / 2] : (ar[ar.length / 2 - 1] + ar[ar.length / 2]) / 2) : null;
+  return s;
+}
+function byYear() {
+  const m = new Map(YEARS.map(y => [y, []]));
+  for (let i = 0; i < N; i++) if (keep(i)) m.get(R.y[i]).push(i);
+  return YEARS.map(y => ({year: y, rows: m.get(y), ...agg(m.get(y))}));
+}
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const pad = 12, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.pageX + pad, y = ev.pageY - h - pad;
+  if (x + w > document.documentElement.clientWidth - 8) x = ev.pageX - w - pad;
+  if (y < window.scrollY + 4) y = ev.pageY + pad;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+
+/* ---------- charts (plain SVG, drawn at the element's width) ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const ticks = (lo, hi, n = 4) => {
+  const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10)); return out;
+};
+// series: [{name, color, values:[...per YEAR], fmt}]
+function lineChart(el, series, {fmtAxis, height = 260, zeroBase = false, tipFmt} = {}) {
+  const W = el.clientWidth || 600, Hh = height, m = {t: 10, r: 18, b: 26, l: 52};
+  const all = series.flatMap(s => s.values).filter(v => v != null);
+  if (!all.length) { el.innerHTML = '<p class="small">No data for these filters.</p>'; return; }
+  let lo = Math.min(...all), hi = Math.max(...all); if (zeroBase) lo = Math.min(0, lo);
+  const padv = (hi - lo) * 0.12 || Math.abs(hi) * 0.1 || 1; lo = zeroBase ? lo : lo - padv; hi += padv;
+  const tk = ticks(lo, hi); lo = Math.min(lo, tk[0]); hi = Math.max(hi, tk[tk.length - 1]);
+  const x = i => m.l + (W - m.l - m.r) * (YEARS.length === 1 ? .5 : i / (YEARS.length - 1));
+  const y = v => m.t + (Hh - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+  let s = `<svg width="${W}" height="${Hh}" role="img" aria-label="${esc(series.map(d => d.name).join(', '))} by year">`;
+  tk.forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(fmtAxis(v))}</text>`);
+  YEARS.forEach((yr, i) => s += `<text x="${x(i)}" y="${Hh - 6}" text-anchor="middle">${yr}</text>`);
+  series.forEach(sr => {
+    const pts = sr.values.map((v, i) => v == null ? null : [x(i), y(v)]);
+    let dpath = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } dpath += (pen ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); pen = true; });
+    s += `<path d="${dpath}" fill="none" stroke="${sr.color}" stroke-width="2.25" stroke-linejoin="round"/>`;
+    pts.forEach(p => p && (s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${sr.color}" stroke="var(--bg)" stroke-width="2"/>`));
+  });
+  s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${Hh - m.b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+  s += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${Hh}" fill="transparent" class="hit"/></svg>`;
+  el.innerHTML = s;
+  const svg = el.querySelector('svg'), xh = svg.querySelector('.xh');
+  const move = ev => {
+    const bx = svg.getBoundingClientRect(), px = ev.clientX - bx.left;
+    const i = Math.max(0, Math.min(YEARS.length - 1, Math.round((px - m.l) / ((W - m.l - m.r) / Math.max(1, YEARS.length - 1)))));
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+    showTip(`<b>${YEARS[i]}</b><br>` + series.map(sr => `<span style="color:${sr.color}">●</span> ${esc(sr.name)}: ${esc((tipFmt || sr.fmt)(sr.values[i], i, sr))}`).join('<br>'), ev);
+  };
+  svg.querySelector('.hit').addEventListener('pointermove', move);
+  svg.querySelector('.hit').addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); hideTip(); });
+}
+// stacked columns, one per year. parts: [{name,color,values}]
+function stackChart(el, parts, {fmtAxis, fmt, height = 300} = {}) {
+  const W = el.clientWidth || 600, Hh = height, m = {t: 10, r: 10, b: 26, l: 52};
+  const tot = YEARS.map((_, i) => parts.reduce((a, p) => a + (p.values[i] || 0), 0));
+  const hi0 = Math.max(...tot); if (!hi0) { el.innerHTML = '<p class="small">No data for these filters.</p>'; return; }
+  const tk = ticks(0, hi0 * 1.05); const hi = tk[tk.length - 1];
+  const bw = (W - m.l - m.r) / YEARS.length, barW = Math.min(64, bw * 0.62);
+  const y = v => m.t + (Hh - m.t - m.b) * (1 - v / hi);
+  let s = `<svg width="${W}" height="${Hh}" role="img" aria-label="Stacked discharges by payer and year">`;
+  tk.forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(fmtAxis(v))}</text>`);
+  YEARS.forEach((yr, i) => {
+    const cx = m.l + bw * i + bw / 2; let acc = 0;
+    parts.forEach((p, k) => {
+      const v = p.values[i] || 0, y0 = y(acc), y1 = y(acc + v); acc += v;
+      const h = Math.max(0, y0 - y1 - (k ? 2 : 0));
+      const top = k === parts.length - 1;
+      s += top ? `<path d="M${cx - barW / 2},${y0 - 2} V${y1 + 4} q0,-4 4,-4 H${cx + barW / 2 - 4} q4,0 4,4 V${y0 - 2} Z" fill="${p.color}"/>`
+               : `<rect x="${cx - barW / 2}" y="${y1}" width="${barW}" height="${h}" fill="${p.color}"/>`;
+    });
+    s += `<text x="${cx}" y="${Hh - 6}" text-anchor="middle">${yr}</text>`;
+    s += `<rect x="${cx - bw / 2}" y="0" width="${bw}" height="${Hh - m.b}" fill="transparent" class="hit" data-i="${i}"/>`;
+  });
+  el.innerHTML = s + '</svg>';
+  el.querySelectorAll('.hit').forEach(r => {
+    r.addEventListener('pointermove', ev => { const i = +r.dataset.i;
+      showTip(`<b>${YEARS[i]}</b> · ${esc(fmt(tot[i]))} total<br>` + parts.slice().reverse().map(p => `<span style="color:${p.color}">●</span> ${esc(p.name)}: ${esc(fmt(p.values[i]))} (${pct(p.values[i] / tot[i], 0)})`).join('<br>'), ev); });
+    r.addEventListener('pointerleave', hideTip);
+  });
+}
+// histogram of values with fixed bins; colour by sign
+function histChart(el, vals, {lo = -0.3, hi = 0.3, step = 0.025, height = 240} = {}) {
+  const W = el.clientWidth || 600, Hh = height, m = {t: 10, r: 10, b: 30, l: 44};
+  const nb = Math.round((hi - lo) / step), bins = Array.from({length: nb + 2}, () => 0);
+  vals.forEach(v => { const b = v < lo ? 0 : v >= hi ? nb + 1 : 1 + Math.floor((v - lo) / step); bins[b]++; });
+  const mx = Math.max(...bins, 1), tk = ticks(0, mx * 1.05), top = tk[tk.length - 1];
+  const bw = (W - m.l - m.r) / bins.length, y = v => m.t + (Hh - m.t - m.b) * (1 - v / top);
+  let s = `<svg width="${W}" height="${Hh}" role="img" aria-label="Histogram of hospital total margins">`;
+  tk.forEach(v => s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
+  bins.forEach((c, b) => {
+    const from = b === 0 ? null : lo + (b - 1) * step, to = b === nb + 1 ? null : lo + b * step;
+    const neg = to != null ? to <= 0 : false; const x0 = m.l + bw * b + 1, w = Math.max(1, bw - 2), yy = y(c);
+    if (c) s += `<path d="M${x0},${y(0)} V${yy + 3} q0,-3 3,-3 H${x0 + w - 3} q3,0 3,3 V${y(0)} Z" fill="${neg ? 'var(--neg)' : 'var(--pos)'}"/>`;
+    const label = from == null ? `below ${pct(lo, 0)}` : to == null ? `${pct(hi, 0)} or more` : `${pct(from, 1)} to ${pct(to, 1)}`;
+    s += `<rect x="${m.l + bw * b}" y="0" width="${bw}" height="${Hh - m.b}" fill="transparent" class="hit" data-l="${esc(label)}" data-c="${c}"/>`;
+  });
+  [lo, lo / 2, 0, hi / 2, hi].forEach(v => { const b = 1 + (v - lo) / step; s += `<text x="${m.l + bw * b}" y="${Hh - 10}" text-anchor="middle">${pct(v, 0)}</text>`; });
+  el.innerHTML = s + '</svg>';
+  el.querySelectorAll('.hit').forEach(r => {
+    r.addEventListener('pointermove', ev => showTip(`<b>${esc(r.dataset.l)}</b><br>${r.dataset.c} hospitals`, ev));
+    r.addEventListener('pointerleave', hideTip);
+  });
+}
+function table(el, head, rows) {
+  el.innerHTML = `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COL = {s1: 'var(--s1)', s2: 'var(--s2)', s3: 'var(--s3)', teal: 'var(--teal)'};
+
+/* ---------- views ---------- */
+let YR = []; // aggregates per year for current filters
+const cur = () => YR.find(d => d.year == F.year);
+const prev = () => YR.find(d => d.year == F.year - 1);
+function scopeText() {
+  const bits = [];
+  if (F.state !== '') bits.push(stName(L.state[F.state]));
+  if (F.type !== '') bits.push(L.facility_type[F.type].toLowerCase() + 's');
+  if (F.own !== '') bits.push(L.ownership[F.own].toLowerCase());
+  if (F.geo !== '') bits.push(L.geography[F.geo].toLowerCase());
+  return bits;
+}
+function renderHeader() {
+  const a = YR[0], b = YR[YR.length - 1];
+  const r = chg(b.npr, a.npr), d = chg(b.dis, a.dis);
+  const scope = scopeText();
+  const where = scope.length ? ` (${scope.join(', ')})` : '';
+  $('finding').textContent = (r == null || d == null) ? 'No hospitals match these filters'
+    : `Net patient revenue ${r >= 0 ? 'rose' : 'fell'} ${pct(Math.abs(r), 0)} from ${a.year} to ${b.year}, while discharges ${Math.abs(d) < 0.01 ? 'held level' : (d > 0 ? 'rose ' : 'fell ') + pct(Math.abs(d), 1)}`;
+  $('scope').textContent = `${num(cur().n)} acute care hospitals${where} with full-year Medicare cost reports in ${F.year}. Source: CMS Hospital Provider Cost Report, data.cms.gov. Dollars are not adjusted for inflation.`;
+}
+function kpi(label, val, change, note) {
+  const c = change == null ? '' : `<span class="chg ${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '▲' : '▼'} ${pct(Math.abs(change), 1)} vs ${F.year - 1}</span>`;
+  return `<div class="kpi"><span>${esc(label)}</span><b>${esc(val)}</b>${c}${note ? `<span>${esc(note)}</span>` : ''}</div>`;
+}
+function renderOverview() {
+  const c = cur(), p = prev();
+  $('kpis').innerHTML = [
+    kpi('Hospitals', num(c.n), p ? chg(c.n, p.n) : null),
+    kpi('Discharges', num(c.dis), p ? chg(c.dis, p.dis) : null),
+    kpi('Net patient revenue', money(c.npr), p ? chg(c.npr, p.npr) : null),
+    kpi('Net revenue per adj. discharge', dollars(c.nprAdj), p ? chg(c.nprAdj, p.nprAdj) : null),
+    kpi('Total margin', pct(c.tm), null, p ? `${pct(p.tm)} in ${F.year - 1}` : ''),
+    kpi('Median net AR days', c.arDays == null ? '—' : c.arDays.toFixed(1), null, p && p.arDays ? `${p.arDays.toFixed(1)} in ${F.year - 1}` : ''),
+  ].join('');
+  const base = (k) => YR.map(d => YR[0][k] ? d[k] / YR[0][k] * 100 : null);
+  const S = [
+    {name: 'Gross charges', color: COL.s2, values: base('gross'), raw: YR.map(d => money(d.gross))},
+    {name: 'Net patient revenue', color: COL.s1, values: base('npr'), raw: YR.map(d => money(d.npr))},
+    {name: 'Discharges', color: COL.s3, values: base('dis'), raw: YR.map(d => num(d.dis))},
+  ];
+  S.forEach(s => s.fmt = (v, i) => `${s.raw[i]} (index ${v == null ? '—' : v.toFixed(0)})`);
+  $('trendLegend').innerHTML = S.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
+  lineChart($('trendChart'), S, {fmtAxis: v => v.toFixed(0), height: 300});
+  table($('trendTable'), ['Year', 'Hospitals', 'Discharges', 'Gross charges', 'Net patient revenue', 'Total margin'],
+    YR.map(d => [d.year, num(d.n), num(d.dis), money(d.gross), money(d.npr), pct(d.tm)]));
+  $('ruled').innerHTML = `<div><span>Cents collected per dollar charged</span><b>${c.ntg == null ? '—' : (c.ntg * 100).toFixed(1) + '¢'}</b></div>
+    <div><span>Patient-care margin</span><b>${pct(c.pc)}</b></div>
+    <div><span>Occupancy rate</span><b>${pct(c.occ, 0)}</b></div>
+    <div><span>Average length of stay</span><b>${days(c.alos)}</b></div>
+    <div><span>Uncompensated care cost</span><b>${money(c.unc)}</b></div>
+    <div><span>Traditional Medicare share of discharges</span><b>${pct(c.mcrShare, 0)}</b></div>
+    <p>Figures for ${F.year}. Patient-care margin leaves out other income such as grants and investments, which is why it is lower than total margin.</p>`;
+}
+function renderVolume() {
+  const parts = [
+    {name: 'Traditional Medicare', color: COL.s1, values: YR.map(d => d.mcr)},
+    {name: 'Medicaid', color: COL.s2, values: YR.map(d => d.mcd)},
+    {name: 'All other payers', color: COL.s3, values: YR.map(d => d.payD - d.mcr - d.mcd)},
+  ];
+  $('payerLegend').innerHTML = parts.map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join('');
+  stackChart($('payerChart'), parts, {fmtAxis: v => v >= 1e6 ? (v / 1e6) + 'M' : v >= 1e3 ? (v / 1e3) + 'K' : v, fmt: num});
+  table($('payerTable'), ['Year', 'Traditional Medicare', 'Medicaid', 'All other', 'Medicare share'],
+    YR.map((d, i) => [d.year, num(parts[0].values[i]), num(parts[1].values[i]), num(parts[2].values[i]), pct(d.mcrShare)]));
+  lineChart($('occChart'), [{name: 'Occupancy', color: COL.teal, values: YR.map(d => d.occ), fmt: v => pct(v)}], {fmtAxis: v => pct(v, 0), height: 200});
+  lineChart($('alosChart'), [{name: 'Average stay', color: COL.teal, values: YR.map(d => d.alos), fmt: v => days(v)}], {fmtAxis: v => v.toFixed(1), height: 200});
+  // states (ignores the state filter so you can compare)
+  const st = new Map();
+  for (let i = 0; i < N; i++) {
+    if (R.y[i] != F.year) continue; const h = R.h[i];
+    if ((F.type !== '' && H.facility_type[h] != F.type) || (F.own !== '' && H.ownership[h] != F.own) || (F.geo !== '' && H.geography[h] != F.geo)) continue;
+    const k = H.state[h]; st.set(k, (st.get(k) || 0) + (R.discharges[i] || 0));
+  }
+  const list = [...st].sort((a, b) => b[1] - a[1]); const mx = list.length ? list[0][1] : 1;
+  $('stateHead').textContent = `States by discharges, ${F.year}`;
+  $('stateBars').innerHTML = list.map(([k, v]) => `<div class="row" tabindex="0" role="button" data-s="${k}" aria-pressed="${F.state == k}" style="${F.state !== '' && F.state != k ? 'opacity:.45' : ''}">
+    <span class="name">${esc(stName(L.state[k]))}</span><span class="track"><span class="fill" style="display:block;width:${(v / mx * 100).toFixed(2)}%"></span></span><span class="val">${num(v)}</span></div>`).join('');
+}
+function renderRevenue() {
+  const c = cur();
+  $('fallHead').textContent = `From charges to net revenue, ${F.year}`;
+  const items = [
+    ['Gross charges', 0, c.ntgD, 'var(--s2)'],
+    ['Contractual allowances', c.ntgN, c.ntgD, 'var(--muted)'],
+    ['Net patient revenue', 0, c.ntgN, 'var(--s1)'],
+    ['Operating expense', 0, c.pcD - c.pcN, 'var(--teal)'],
+  ];
+  const mx = c.ntgD || 1;
+  $('fall').innerHTML = items.map(([n, a, b, col]) => `<div class="row"><span>${esc(n)}</span><span class="track"><span class="fill" style="left:${(a / mx * 100).toFixed(2)}%;width:${((b - a) / mx * 100).toFixed(2)}%;background:${col}"></span></span><span class="val">${money(b - a)}</span></div>`).join('')
+    + `<p class="small" style="margin-top:8px">Bars share one scale. Gross charges and net revenue are for hospitals that reported both.</p>`;
+  $('ruled2').innerHTML = `<div><span>Written off as allowances</span><b>${pct(c.ntgD ? c.allowance / c.ntgD : null, 0)}</b></div>
+    <div><span>Net revenue per adjusted discharge</span><b>${dollars(c.nprAdj)}</b></div>
+    <div><span>Median net AR days</span><b>${c.arDays == null ? '—' : c.arDays.toFixed(1)}</b></div>
+    <div><span>Total margin</span><b>${pct(c.tm)}</b></div>
+    <div><span>Uncompensated care, share of expense</span><b>${pct(c.ucPct)}</b></div>
+    <p>Net AR days is the median hospital. The others are totals across all matching hospitals.</p>`;
+  lineChart($('nprChart'), [{name: 'Net revenue per adjusted discharge', color: COL.s1, values: YR.map(d => d.nprAdj), fmt: v => dollars(v)}], {fmtAxis: v => '$' + (v / 1000).toFixed(1) + 'K', height: 200});
+  lineChart($('ntgChart'), [{name: 'Net-to-gross', color: COL.s1, values: YR.map(d => d.ntg), fmt: v => v == null ? '—' : (v * 100).toFixed(1) + '¢ per $1'}], {fmtAxis: v => (v * 100).toFixed(0) + '¢', height: 200});
+  const vals = [];
+  for (const i of c.rows) { const ni = R.net_income[i], npr = R.net_patient_revenue[i]; if (ni == null || npr == null) continue; const d = npr + (R.other_income[i] || 0); if (d > 0) { const v = ni / d; if (v >= -1 && v <= 1) vals.push(v); } }
+  const lost = vals.filter(v => v < 0).length;
+  $('histHead').textContent = vals.length ? `${pct(lost / vals.length, 0)} of hospitals lost money in ${F.year}` : 'How many hospitals made money';
+  histChart($('histChart'), vals);
+}
+
+/* hospital explorer */
+let sortKey = 'npr', sortDir = -1, shown = 50, selected = null;
+const COLS = [['name', 'Hospital'], ['st', 'State'], ['type', 'Type'], ['dis', 'Discharges'], ['npr', 'Net revenue'], ['adj', 'Per adj. discharge'], ['tm', 'Total margin'], ['ar', 'Net AR days']];
+function hospRows() {
+  const q = $('q').value.trim().toLowerCase(), out = [];
+  for (let i = 0; i < N; i++) {
+    if (R.y[i] != F.year || !keep(i)) continue; const h = R.h[i];
+    if (q && !(H.name[h].toLowerCase().includes(q) || H.city[h].toLowerCase().includes(q))) continue;
+    const s = agg([i]);
+    out.push({i, h, name: H.name[h], city: H.city[h], st: L.state[H.state[h]], type: L.facility_type[H.facility_type[h]], dis: R.discharges[i], npr: R.net_patient_revenue[i], adj: s.nprAdj, tm: s.tm, ar: s.arDays});
+  }
+  out.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir; });
+  return out;
+}
+let lastRows = [];
+function renderHospitals() {
+  lastRows = hospRows();
+  $('count').textContent = `${num(lastRows.length)} hospitals in ${F.year}`;
+  $('hospTable').querySelector('thead').innerHTML = '<tr>' + COLS.map(([k, t]) => `<th aria-sort="${sortKey === k ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-k="${k}">${esc(t)}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('') + '</tr>';
+  $('hospTable').querySelector('tbody').innerHTML = lastRows.slice(0, shown).map(r => `<tr data-h="${r.h}" class="${selected === r.h ? 'sel' : ''}" tabindex="0"><td>${esc(r.name)}<br><span class="small">${esc(r.city)}</span></td><td>${esc(r.st)}</td><td>${esc(r.type === 'Short-term acute care' ? 'Acute' : r.type === 'Critical access hospital' ? 'Critical access' : "Children's")}</td><td>${num(r.dis)}</td><td>${money(r.npr)}</td><td>${dollars(r.adj)}</td><td>${pct(r.tm)}</td><td>${r.ar == null ? '—' : r.ar.toFixed(0)}</td></tr>`).join('');
+  $('more').hidden = shown >= lastRows.length;
+}
+function renderDetail(h, quiet) {
+  selected = h; const box = $('detail');
+  const rowsH = []; for (let i = 0; i < N; i++) if (R.h[i] === h) rowsH.push(i);
+  const per = YEARS.map(y => { const r = rowsH.filter(i => R.y[i] === y); return {year: y, ...agg(r), has: r.length > 0}; });
+  const c = per.find(d => d.year == F.year && d.has) || per.filter(d => d.has).pop();
+  const peerRows = []; for (let i = 0; i < N; i++) if (R.y[i] == c.year && H.state[R.h[i]] === H.state[h] && H.facility_type[R.h[i]] === H.facility_type[h]) peerRows.push(i);
+  const peers = agg(peerRows);
+  box.hidden = false;
+  box.innerHTML = `<div class="head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2>${esc(H.name[h])}</h2>
+    <p class="small">${esc(H.city[h])}, ${esc(stName(L.state[H.state[h]]))} · ${esc(L.facility_type[H.facility_type[h]])} · ${esc(L.ownership[H.ownership[h]])} · ${esc(L.geography[H.geography[h]])} · ${esc(L.teaching[H.teaching[h]])} · CMS number ${esc(H.ccn[h])}</p></div>
+    <button type="button" id="closeDetail">Close</button></div>
+    <div class="facts">
+      <div><span>Discharges, ${c.year}</span><b>${num(c.dis)}</b></div>
+      <div><span>Net patient revenue</span><b>${money(c.npr)}</b></div>
+      <div><span>Per adjusted discharge</span><b>${dollars(c.nprAdj)}</b><span>${esc(stName(L.state[H.state[h]]))} peers: ${dollars(peers.nprAdj)}</span></div>
+      <div><span>Net-to-gross</span><b>${c.ntg == null ? '—' : (c.ntg * 100).toFixed(1) + '¢'}</b><span>Peers: ${peers.ntg == null ? '—' : (peers.ntg * 100).toFixed(1) + '¢'}</span></div>
+      <div><span>Total margin</span><b>${pct(c.tm)}</b><span>Peers: ${pct(peers.tm)}</span></div>
+      <div><span>Net AR days</span><b>${c.arDays == null ? '—' : c.arDays.toFixed(1)}</b><span>Peers' median: ${peers.arDays == null ? '—' : peers.arDays.toFixed(1)}</span></div>
+    </div>
+    <p class="small">Peers are hospitals of the same type in the same state in ${c.year}. Lines below are this hospital, ${YEARS[0]} to ${YEARS[YEARS.length - 1]}.</p>
+    <div class="grid2"><div><h3>Discharges</h3><div class="chart" id="dDis"></div></div><div><h3>Net patient revenue</h3><div class="chart" id="dNpr"></div></div></div>`;
+  lineChart($('dDis'), [{name: 'Discharges', color: COL.s3, values: per.map(d => d.has ? d.dis : null), fmt: v => num(v)}], {fmtAxis: v => num(v), height: 170});
+  lineChart($('dNpr'), [{name: 'Net patient revenue', color: COL.s1, values: per.map(d => d.has ? d.npr : null), fmt: v => money(v)}], {fmtAxis: v => money(v), height: 170});
+  $('closeDetail').onclick = () => { box.hidden = true; selected = null; renderHospitals(); };
+  if (quiet) return;
+  renderHospitals();
+  box.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+}
+
+/* ---------- routing and wiring ---------- */
+const VIEWS = ['overview', 'volume', 'revenue', 'hospitals', 'about'];
+let view = 'overview';
+function route() {
+  const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'overview';
+  VIEWS.forEach(v => $('v-' + v).classList.toggle('on', v === view));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + view ? 'page' : 'false'));
+  draw();
+}
+function draw() {
+  hideTip();
+  if (view === 'about') return;
+  YR = byYear(); renderHeader();
+  if (view === 'overview') renderOverview();
+  if (view === 'volume') renderVolume();
+  if (view === 'revenue') renderRevenue();
+  if (view === 'hospitals') { renderHospitals(); if (selected != null) $('detail').hidden = false; }
+}
+const bind = (id, key) => $(id).addEventListener('change', e => { F[key] = key === 'year' ? +e.target.value : e.target.value; shown = 50; draw(); });
+bind('fYear', 'year'); bind('fState', 'state'); bind('fType', 'type'); bind('fOwn', 'own'); bind('fGeo', 'geo');
+$('reset').onclick = () => { Object.assign(F, {year: YEARS[YEARS.length - 1], state: '', type: '', own: '', geo: ''}); ['fState', 'fType', 'fOwn', 'fGeo'].forEach(i => $(i).value = ''); $('fYear').value = F.year; draw(); };
+$('stateBars').addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) return; F.state = F.state == r.dataset.s ? '' : r.dataset.s; $('fState').value = F.state; draw(); });
+$('stateBars').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('row')) { e.preventDefault(); e.target.click(); } });
+$('q').addEventListener('input', () => { shown = 50; renderHospitals(); });
+$('more').onclick = () => { shown += 50; renderHospitals(); };
+$('hospTable').addEventListener('click', e => {
+  const b = e.target.closest('th button'); if (b) { const k = b.dataset.k; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = ['name', 'st', 'type'].includes(k) ? 1 : -1; } renderHospitals(); return; }
+  const tr = e.target.closest('tbody tr'); if (tr) renderDetail(+tr.dataset.h);
+});
+$('hospTable').addEventListener('keydown', e => { const tr = e.target.closest('tbody tr'); if (tr && e.key === 'Enter') renderDetail(+tr.dataset.h); });
+addEventListener('claude:export', e => e.detail.setRows('#hospTable', lastRows.map(r => ({Hospital: r.name, City: r.city, State: r.st, Type: r.type, Year: F.year, Discharges: r.dis, 'Net patient revenue ($K)': r.npr, 'Net revenue per adjusted discharge': r.adj == null ? '' : Math.round(r.adj), 'Total margin': pct(r.tm), 'Net AR days': r.ar == null ? '' : r.ar.toFixed(1)}))));
+addEventListener('hashchange', route);
+let rt, lastW = 0; const resizer = new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(() => { draw(); if (selected != null && view === 'hospitals') renderDetail(selected, true); }, 150); }); resizer.observe(document.querySelector('main'));
+$('loading').remove();
+route();
+}
+</script>
+</body>
+</html>

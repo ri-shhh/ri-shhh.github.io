@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rishi Jeevan portfolio</title>
+<meta name="claude:search" content="An interactive personal portfolio for a revenue cycle analyst, opening on a resume drawn as a claim with a clean claim stamp. Visitors walk a claim through its lifecycle, open each job on a career timeline, watch impact figures count up, see where each skill was used, open projects as case studies and explore a live hospital revenue dashboard. Deep charcoal and aluminium grey with an orange accent, like a precision instrument. Also known as a resume website, online CV or personal site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#0e0f11,#eceef1);--sub:light-dark(#5a5e66,#a3a8b0);
+--card:light-dark(#f4f4f2,#1a1c1f);--line:light-dark(#e1e1dd,#2c2f34);--acc:#ff4f00;--acc-ink:light-dark(#c23a00,#ff7a3d);
+--deep:light-dark(#0e0f11,#08090a);--ond:#eceef1;--dim:#9ea3ab;--dl:#2a2d32;--paper:#f6f4ef}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(44px,6vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:var(--card)}
+.dk{background:var(--deep);color:var(--ond)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-weight:700;line-height:1.05;margin:0;letter-spacing:-.025em}
+h2{font-size:clamp(30px,4.2vw,48px);margin-bottom:12px}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0}
+.lede{color:var(--sub);max-width:62ch;font-size:17px}
+.dk .lede{color:var(--dim)}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--acc-ink);margin-bottom:14px}
+.dk .kick{color:var(--acc)}
+.kick::before{content:"";width:22px;height:2px;background:currentColor}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:clamp(22px,3vw,36px)}
+@media(max-width:700px){.sh{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chip{font-size:14px;padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.alt .chip{background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+
+/* reveal */
+.pn{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.75,.2,1)}
+.pn>div{overflow:hidden}
+.open>.pn{grid-template-rows:1fr}
+.pn li,.pn .rv{opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s cubic-bezier(.2,.75,.2,1);transition-delay:calc(var(--i,0)*55ms + 120ms)}
+.open>.pn li,.open>.pn .rv{opacity:1;transform:none}
+.plus{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;position:relative;transition:transform .4s cubic-bezier(.2,.75,.2,1),background .2s}
+.plus::before,.plus::after{content:"";position:absolute;width:14px;height:2px;background:currentColor;border-radius:1px}
+.plus::after{transform:rotate(90deg);transition:transform .4s}
+.open .plus{background:var(--acc);border-color:var(--acc);color:#fff;transform:rotate(180deg)}
+.open .plus::after{transform:rotate(0)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* progress + nav */
+#prog{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(0);z-index:20}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:18px;padding:8px max(5vw,16px)}
+.mark{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap;text-decoration:none}
+.mark i{width:30px;height:30px;border-radius:8px;background:var(--acc);color:#fff;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800}
+nav .links{display:flex;gap:2px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+nav .links a{flex:none;text-decoration:none;color:var(--sub);padding:10px;border-radius:8px;font-size:15px;transition:color .2s,background .2s}
+nav .links a:hover{color:var(--ink);background:var(--card)}
+nav .links a.li{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--acc)}
+@media(max-width:680px){.mark span{display:none}nav .in{gap:8px}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding-top:clamp(36px,6vw,84px);padding-bottom:clamp(44px,6vw,90px)}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(60% 70% at 85% 30%,#ff4f0026,transparent 70%),
+  repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 64px),
+  repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 64px);pointer-events:none}
+.hg{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+@media(max-width:900px){.hg{grid-template-columns:minmax(0,1fr)}}
+.hi>*{animation:up .7s cubic-bezier(.2,.75,.2,1) both}
+.hi>*:nth-child(2){animation-delay:.08s}.hi>*:nth-child(3){animation-delay:.16s}.hi>*:nth-child(4){animation-delay:.24s}.hi>*:nth-child(5){animation-delay:.32s}
+.hero h1{font-size:clamp(44px,6vw,52px);font-weight:800}
+.hero h1 span{display:block;color:var(--dim);font-weight:600;font-size:.62em;letter-spacing:-.02em;margin-top:10px}
+.rot{margin-top:20px;font-size:clamp(18px,2.2vw,22px);color:var(--dim)}
+.rot b{color:var(--ond);font-weight:600;display:inline-block;border-bottom:2px solid var(--acc);transition:opacity .3s,transform .3s}
+.rot b.out{opacity:0;transform:translateY(-8px)}
+.ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.cta{min-height:48px;display:inline-flex;align-items:center;gap:10px;padding:0 22px;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid #ffffff40;color:var(--ond);transition:transform .2s,background .2s,border-color .2s}
+.cta:hover{transform:translateY(-2px);border-color:var(--ond)}
+.cta.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.cta.p:hover{background:#ff6a26}
+.hstats{display:flex;flex-wrap:wrap;gap:12px 34px;margin-top:34px;padding-top:22px;border-top:1px solid var(--dl)}
+.hstats strong{display:block;font-size:30px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.hstats span{font-size:14px;color:var(--dim)}
+.hstats div:first-child strong{color:var(--acc)}
+
+/* claim card illustration */
+.stage{perspective:1200px;animation:fade .8s .2s both}
+.claim{position:relative;background:var(--paper);color:#1a1b1e;border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:0 40px 80px -30px #000c,0 2px 0 #fff inset;transform:rotateX(var(--rx,4deg)) rotateY(var(--ry,-8deg)) rotate(-1.2deg);transition:transform .25s ease-out;transform-style:preserve-3d;max-width:560px;margin-inline:auto}
+.claim::after{content:"";position:absolute;left:14px;right:14px;bottom:-14px;height:14px;background:#00000040;filter:blur(10px);border-radius:50%;z-index:-1}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #1a1b1e;padding-bottom:10px}
+.ch b{font-size:17px;letter-spacing:-.01em}
+.ch small{display:block;font-size:13px;color:#5d6068}
+.ch .mono{font-size:13px;color:#5d6068;text-align:right}
+.cf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-left:1px solid #c9c6bd;margin-top:12px}
+.cf div{border-right:1px solid #c9c6bd;border-bottom:1px solid #c9c6bd;padding:7px 10px}
+.cf div:nth-child(-n+2){border-top:1px solid #c9c6bd}
+.cf span{display:block;font-size:12px;color:#6a6d74}
+.cf b{font-size:15px;font-weight:600;display:block;line-height:1.3}
+.cl{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.cl th{font-size:12px;font-weight:500;color:#6a6d74;text-align:left;border-bottom:1px solid #1a1b1e;padding:4px 6px}
+.cl td{padding:7px 6px;border-bottom:1px dashed #c9c6bd}
+.cl td:last-child,.cl th:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.cl tr{animation:up .5s both}
+.cl tr:nth-child(1){animation-delay:.6s}.cl tr:nth-child(2){animation-delay:.72s}.cl tr:nth-child(3){animation-delay:.84s}.cl tr:nth-child(4){animation-delay:.96s}
+.cs1{display:flex;gap:6px;margin-top:14px;align-items:center;font-size:13px;color:#6a6d74;flex-wrap:wrap}
+.cs1 i{font-style:normal;padding:3px 10px;border-radius:999px;border:1px solid #c9c6bd;transition:background .3s,color .3s,border-color .3s}
+.cs1 i.on{background:#1a1b1e;color:#fff;border-color:#1a1b1e}
+.cs1 i.paid{background:var(--acc);border-color:var(--acc);color:#fff}
+.stamp{position:absolute;right:18px;top:38%;border:3px solid var(--acc);color:var(--acc);font-weight:800;font-size:clamp(18px,2.4vw,24px);padding:6px 14px;border-radius:10px;transform:rotate(-12deg);background:#f6f4efcc;animation:stamp .5s 1.2s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none;line-height:1.1;text-align:center}
+.stamp small{display:block;font-size:12px;font-weight:600}
+@keyframes stamp{from{opacity:0;transform:rotate(-12deg) scale(2.2)}to{opacity:1;transform:rotate(-12deg) scale(1)}}
+.claim-cap{text-align:center;color:var(--dim);font-size:13px;margin-top:22px}
+@media(max-width:480px){.cf{grid-template-columns:minmax(0,1fr)}.cf div:nth-child(2){border-top:0}.stamp{top:auto;bottom:70px}}
+
+/* instrument */
+.inst{background:var(--deep);color:var(--ond);border-radius:24px;padding:clamp(18px,3vw,36px);position:relative;overflow:hidden}
+.inst .head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.inst .head p{color:var(--dim);font-size:15px}
+.readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin:24px 0 30px;min-height:210px}
+.readout>*{animation:up .45s cubic-bezier(.2,.75,.2,1) both}
+.readout>*:nth-child(2){animation-delay:.08s}
+.readout .num{font-size:15px;color:var(--acc);font-weight:600}
+.readout h3{font-size:clamp(28px,3.8vw,44px);margin:6px 0 12px}
+.readout .what{font-size:17px;color:#d5d8dc}
+.readout dl{margin:0;display:grid;gap:16px;align-content:start}
+.readout dt{font-size:14px;color:var(--dim)}
+.readout dd{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:14px;padding:4px 11px;border-radius:999px;border:1px solid #ffffff38;white-space:nowrap}
+@media(max-width:720px){.readout{grid-template-columns:minmax(0,1fr)}}
+.scale{position:relative;padding-top:26px}
+.rail{position:absolute;left:0;right:0;top:44px;height:2px;background:#ffffff30}
+.fill{position:absolute;left:0;top:43px;height:4px;background:var(--acc);border-radius:2px;transition:width .5s cubic-bezier(.2,.75,.2,1);box-shadow:0 0 16px #ff4f0099}
+.ptr{position:absolute;top:0;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid var(--acc);transform:translateX(-50%);transition:left .5s cubic-bezier(.2,.75,.2,1)}
+.stops{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:relative}
+.stop{background:none;border:0;padding:8px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;color:var(--dim);text-align:center}
+.stop i{display:block;width:16px;height:16px;border-radius:50%;background:var(--deep);border:2px solid #ffffff70;transition:.3s}
+.stop span{font-size:13px;line-height:1.2;transition:color .2s}
+.stop:hover i{border-color:var(--acc);transform:scale(1.15)}
+.stop.done i{border-color:var(--acc);background:var(--acc)}
+.stop.on{color:var(--ond)}
+.stop.on i{border-color:var(--acc);background:var(--deep);box-shadow:0 0 0 6px #ff4f0040}
+.stop.on span{font-weight:600}
+@media(max-width:620px){.stop span{display:none}}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #ffffff40;background:transparent;color:var(--ond);font-weight:500;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--ond)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;position:relative;overflow:hidden}
+.btn.p .tm{position:absolute;left:0;bottom:0;height:3px;background:#fff9;width:0}
+.btn.p.run .tm{animation:tm 3.2s linear infinite}
+@keyframes tm{from{width:0}to{width:100%}}
+.ctrls small{margin-left:auto;font-size:13px;color:var(--dim)}
+
+/* about */
+.ab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:860px){.ab{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:5px;background:var(--bg);border-radius:999px;width:max-content;max-width:100%;position:relative}
+.tab{min-height:42px;padding:0 18px;border-radius:999px;border:0;background:transparent;position:relative;z-index:1;transition:color .25s}
+.tab[aria-selected=true]{color:var(--card)}
+.tabs .pill-bg{position:absolute;top:5px;height:42px;border-radius:999px;background:var(--ink);transition:left .35s cubic-bezier(.2,.75,.2,1),width .35s cubic-bezier(.2,.75,.2,1)}
+.tp{animation:up .4s cubic-bezier(.2,.75,.2,1)}
+.tp[hidden]{display:none}
+.summary{font-size:clamp(18px,2vw,21px);line-height:1.55}
+.summary mark{background:linear-gradient(transparent 62%,#ff4f0040 62%);color:inherit;font-weight:600}
+.comp{display:grid;gap:10px}
+.cg{background:var(--bg);border:1px solid var(--line);border-radius:14px;transition:border-color .25s}
+.cg>button{width:100%;display:flex;align-items:center;gap:14px;background:none;border:0;padding:14px 16px;text-align:left;min-height:58px}
+.cg>button b{font-weight:600;font-size:17px;flex:1}
+.cg>button span.c{font-size:14px;color:var(--sub)}
+.cg .pn>div>div{padding:0 16px 16px}
+.cg.open{border-color:var(--acc)}
+
+/* experience */
+.tl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,22px)}
+.axis,.row{display:grid;grid-template-columns:minmax(130px,220px) minmax(0,1fr);gap:16px;align-items:center}
+.axis{padding:0 0 8px;font-size:13px;color:var(--sub)}
+.yrs{position:relative;height:18px}
+.yrs span{position:absolute;transform:translateX(-50%)}
+.row{width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 6px;text-align:left;min-height:52px;border-radius:8px;transition:background .2s}
+.row:hover,.row.hl{background:var(--bg)}
+.row .lbl b{display:block;font-weight:600;line-height:1.25;font-size:15px}
+.row .lbl span{font-size:13px;color:var(--sub)}
+.trk{position:relative;height:26px}
+.trk::before{content:"";position:absolute;inset:12px 0 auto;height:2px;background:var(--line)}
+.bar{position:absolute;top:3px;height:20px;border-radius:6px;background:var(--ink);transform-origin:0 50%;animation:grow .9s cubic-bezier(.2,.75,.2,1) both;transition:background .2s}
+.bar.edu{background:var(--card);border:2px solid var(--ink)}
+.bar.prj{background:var(--sub)}
+.bar.now::after{content:"";position:absolute;right:-5px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 #ff4f0099;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px #ff4f0000}100%{box-shadow:0 0 0 0 #ff4f0000}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.row:hover .bar,.row.hl .bar{background:var(--acc);border-color:var(--acc)}
+@media(max-width:560px){.axis,.row{grid-template-columns:minmax(0,1fr)}.axis>:first-child{display:none}.row{gap:6px}}
+.jobs{display:grid;gap:14px;margin-top:22px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:20px;transition:border-color .3s,box-shadow .4s,transform .3s}
+.job:hover{transform:translateY(-2px)}
+.job.open{border-color:var(--acc);box-shadow:0 18px 50px -26px #ff4f00aa}
+.job>button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;background:none;border:0;padding:clamp(16px,2.4vw,26px);text-align:left}
+.dot{width:50px;height:50px;border-radius:14px;background:var(--ink);color:var(--card);display:grid;place-items:center;font-weight:800;font-size:17px;transition:background .3s}
+.job.open .dot{background:var(--acc);color:#fff}
+.job h3{font-size:clamp(20px,2.4vw,26px)}
+.job .m{color:var(--sub);font-size:15px;margin-top:4px;display:block}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--acc);color:#fff;margin-left:10px;vertical-align:middle;letter-spacing:0}
+.job .body{padding:0 clamp(16px,2.4vw,26px) clamp(18px,2.4vw,28px) calc(clamp(16px,2.4vw,26px) + 68px);display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:26px}
+.job ul{margin:0;padding:0;list-style:none;display:grid;gap:11px}
+.job li{padding-left:24px;position:relative}
+.job li::before{content:"";position:absolute;left:0;top:.66em;width:12px;height:2px;background:var(--acc)}
+.job aside h4,.pd h4{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--sub)}
+.job aside .hl2{margin-top:18px;padding:14px;border-radius:12px;background:var(--bg)}
+.job aside .hl2 strong{display:block;font-size:30px;line-height:1;font-weight:700;color:var(--acc-ink)}
+.job aside .hl2 span{font-size:14px;color:var(--sub)}
+@media(max-width:760px){.job .body{grid-template-columns:minmax(0,1fr);padding-left:clamp(16px,2.4vw,26px)}.job>button{grid-template-columns:minmax(0,1fr) auto}.dot{display:none}}
+
+/* impact */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--dl);border:1px solid var(--dl);border-radius:20px;overflow:hidden}
+.kpi{background:var(--deep);display:flex;flex-direction:column;transition:background .3s}
+.kpi>button{all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1;padding:24px 22px 14px}
+.kpi>button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.kpi:hover{background:#15171a}
+.kpi strong{font-size:clamp(36px,4.4vw,54px);line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kpi:first-child strong{color:var(--acc)}
+.kpi p{font-size:15px;line-height:1.4;margin-top:12px}
+.kpi small{font-size:13px;color:var(--dim);margin-top:6px}
+.kpi .hint{margin-top:18px;font-size:14px;color:var(--acc);font-weight:600}
+.kpi .pn>div>p{padding:0 22px 22px;font-size:15px;color:#c8ccd2}
+.kpi.open{background:#1a1c20}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.tracked{margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+@media(max-width:760px){.tracked{grid-template-columns:minmax(0,1fr)}}
+.tracked h3{font-size:19px;margin-bottom:12px}
+.kp{display:flex;flex-wrap:wrap;gap:8px}
+.kp button{min-height:44px;padding:0 15px;border-radius:999px;border:1px solid #ffffff30;background:transparent;color:var(--ond);transition:background .2s,border-color .2s}
+.kp button:hover{border-color:var(--ond)}
+.kp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.kpdef{padding:20px;border-radius:16px;background:#ffffff0d;border:1px solid var(--dl);min-height:120px}
+.kpdef b{display:block;font-size:22px;margin-bottom:8px;letter-spacing:-.01em}
+.kpdef p{color:#c8ccd2}
+.kpdef>*{animation:up .35s both}
+
+/* skills */
+.sk{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fl{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);transition:background .2s,color .2s}
+.fl[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.fl i{font-style:normal;font-size:13px;opacity:.7;margin-left:6px}
+.bars{display:grid;gap:2px}
+.sb{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr) 22px;gap:12px;align-items:center;background:none;border:0;padding:8px 8px;border-radius:10px;text-align:left;min-height:44px;animation:up .4s both;animation-delay:calc(var(--i)*30ms);transition:background .2s}
+.sb:hover,.sb.on{background:var(--card)}
+.sb .t{height:12px;background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:6px;overflow:hidden}
+.sb .t i{display:block;height:100%;background:var(--ink);border-radius:6px;transform-origin:0 50%;animation:grow .7s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(var(--i)*30ms + 100ms)}
+.sb.on .t i{background:var(--acc)}
+.sb .n{font-size:14px;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.sb.on .n{color:var(--acc-ink);font-weight:700}
+.where{position:sticky;top:84px;background:var(--deep);color:var(--ond);border-radius:20px;padding:24px}
+.where>*{animation:up .35s both}
+.where h3{font-size:26px;margin:6px 0 14px}
+.where .k{font-size:14px;color:var(--acc);font-weight:600}
+.where ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.where li{animation:up .35s both;animation-delay:calc(var(--i)*60ms + 80ms)}
+.where li button{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:#ffffff10;border:0;color:var(--ond);min-height:48px;display:flex;justify-content:space-between;gap:10px;align-items:center;transition:background .2s,transform .2s}
+.where li button:hover{background:#ffffff1c;transform:translateX(4px)}
+.where li span{font-size:13px;color:var(--dim)}
+.also{margin-top:18px;color:var(--sub);font-size:15px}
+@media(max-width:820px){.sk{grid-template-columns:minmax(0,1fr)}.where{position:static}}
+@media(max-width:420px){.sb{grid-template-columns:minmax(0,1fr) 22px}.sb .t{grid-column:1/-1;grid-row:2}}
+
+/* projects */
+.pf{display:flex;flex-wrap:wrap;gap:8px}
+.prj-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pc{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:0;text-align:left;display:flex;flex-direction:column;overflow:hidden;transition:transform .35s cubic-bezier(.2,.75,.2,1),border-color .3s,box-shadow .35s,opacity .3s}
+.pc:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:0 24px 50px -28px #ff4f00bb}
+.pc[hidden]{display:none}
+.pc .vis{height:132px;background:var(--deep);position:relative;overflow:hidden}
+.pc .vis svg{position:absolute;inset:0;width:100%;height:100%}
+.pc .vis .lbl{position:absolute;left:18px;top:14px;color:var(--dim);font-size:13px}
+.pc .vis path.ln{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.6s .2s ease forwards}
+.pc:hover .vis rect{opacity:.24}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pc .in{padding:clamp(18px,2.4vw,26px);display:flex;flex-direction:column;gap:12px;flex:1}
+.pc h3{font-size:22px}
+.pc .when{font-size:14px;color:var(--sub)}
+.pc .big{display:flex;flex-wrap:wrap;gap:14px 26px}
+.pc .big strong{display:block;font-size:28px;line-height:1;font-weight:700;letter-spacing:-.02em}
+.pc .big span{font-size:13px;color:var(--sub)}
+.pc .go{margin-top:auto;padding-top:8px;font-weight:600;color:var(--acc-ink);display:flex;align-items:center;gap:8px}
+.pc .go i{font-style:normal;transition:transform .25s}
+.pc:hover .go i{transform:translateX(6px)}
+.badge{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--acc);color:#fff}
+@media(max-width:760px){.prj-grid{grid-template-columns:minmax(0,1fr)}}
+.cs{display:none}
+.live{margin-top:34px;background:var(--deep);color:var(--ond);border-radius:24px;padding:clamp(18px,3vw,32px)}
+.live .lh{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:end;margin-bottom:18px}
+.live .lh p{color:var(--dim);max-width:60ch;margin-top:8px}
+.live .lh a{color:var(--acc);font-weight:600}
+.livedot{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--acc)}
+.livedot::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc);animation:pulse 2s infinite}
+#hospEmbed{height:760px;border-radius:14px;overflow:hidden}
+#hospEmbed>a{display:flex;align-items:center;justify-content:center;height:100%;color:var(--ond);font-weight:600;background:#ffffff0a;text-align:center;padding:20px}
+@media(max-width:600px){#hospEmbed{height:640px}}
+
+dialog{border:0;padding:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(900px,calc(100vw - 20px));max-height:calc(100dvh - 20px);box-shadow:0 30px 90px -20px #000a}
+dialog[open]{animation:pop .45s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{background:#08090acc;backdrop-filter:blur(4px);animation:fade .3s}
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+.dh{background:var(--deep);color:var(--ond);padding:clamp(22px,3vw,34px);position:relative;overflow:hidden}
+.dh::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(#ff4f0055,transparent 70%)}
+.dh .when{color:var(--dim);font-size:15px;margin-top:10px}
+.dh h2{padding-right:56px;margin:0;font-size:clamp(26px,3.6vw,38px)}
+.x{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff40;background:transparent;color:var(--ond);font-size:22px;line-height:1;z-index:1;transition:background .2s,transform .3s}
+.x:hover{background:#ffffff18;transform:rotate(90deg)}
+.dh .big{display:flex;flex-wrap:wrap;gap:16px 34px;margin-top:22px;position:relative}
+.dh .big strong{display:block;font-size:clamp(30px,4vw,42px);font-weight:800;line-height:1;color:var(--acc)}
+.dh .big span{font-size:14px;color:var(--dim)}
+.dh .big div{animation:up .5s both;animation-delay:calc(var(--i)*90ms + 150ms)}
+.dn{display:flex;gap:4px;padding:10px clamp(22px,3vw,34px) 0;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--bg);position:sticky;top:0;z-index:1}
+.dn button{flex:none;background:none;border:0;padding:10px 12px;min-height:44px;color:var(--sub);font-weight:500;border-bottom:2px solid transparent}
+.dn button:hover{color:var(--ink)}
+.db{padding:clamp(22px,3vw,34px);display:grid;gap:26px}
+.pd{animation:up .45s both;animation-delay:calc(var(--i)*70ms + 120ms)}
+.pd p{font-size:17px}
+.pd ol{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+.pd ol li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
+.pd ol li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
+.pd ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.res{display:grid;gap:8px;padding:0;list-style:none!important}
+.res li{padding:12px 14px;border-radius:12px;background:var(--card);border-left:3px solid var(--acc)}
+.demo{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:16px 18px;border-radius:14px;border:1px dashed var(--line)}
+.demo a{font-weight:600;color:var(--acc-ink)}
+.demo small{color:var(--sub);font-size:13px}
+.demo .lnk{margin-left:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media(max-width:620px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* education */
+.edu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ed{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:border-color .3s}
+.ed.open{border-color:var(--acc)}
+.ed>button{width:100%;display:flex;gap:16px;align-items:center;text-align:left;background:none;border:0;padding:22px}
+.ed .yr{flex:none;width:64px;height:64px;border-radius:16px;background:var(--ink);color:var(--card);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1.1;text-align:center;transition:background .3s}
+.ed.open .yr{background:var(--acc);color:#fff}
+.ed>button div{flex:1}
+.ed>button p{color:var(--sub);margin-top:6px;font-size:15px}
+.ed .pn>div>div{padding:0 22px 22px;display:grid;gap:10px}
+.lnk{background:none;border:0;padding:0;color:var(--acc-ink);font-weight:600;text-align:left;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.edu-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* footer */
+footer{position:relative;overflow:hidden}
+footer::before{content:"";position:absolute;left:-10%;bottom:-40%;width:60%;height:120%;background:radial-gradient(#ff4f0026,transparent 70%);pointer-events:none}
+.ct{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+footer h2{font-size:clamp(34px,5vw,52px)}
+footer p{color:var(--dim);margin-top:12px;max-width:52ch}
+.card{background:#ffffff0c;border:1px solid var(--dl);border-radius:20px;padding:24px;display:grid;gap:14px}
+.card .u{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.row2{display:flex;flex-wrap:wrap;gap:10px}
+.li-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;transition:transform .2s,background .2s}
+.li-btn:hover{transform:translateY(-2px);background:#ff6a26}
+.cp{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid #ffffff40;background:transparent;color:var(--ond);font-weight:500}
+.cpn{font-size:14px;color:var(--acc);min-height:1.4em}
+.fine{position:relative;margin-top:40px;padding-top:20px;border-top:1px solid var(--dl);font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+.fine a{color:var(--ond)}
+
+/* revenue cycle backgrounds */
+.bgfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx{position:absolute;animation:drift var(--t,16s) ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+@keyframes drift{from{transform:translateY(0) rotate(var(--r,0deg))}to{transform:translateY(-22px) rotate(calc(var(--r,0deg) + 3deg))}}
+.bill{width:130px;height:168px;border:1px solid #ffffff22;border-radius:9px;background:
+ linear-gradient(#ffffff1c,#ffffff1c) 14px 16px/56px 8px no-repeat,
+ repeating-linear-gradient(#0000 0 20px,#ffffff12 20px 21px) 14px 44px/calc(100% - 28px) 100px no-repeat}
+.bill::after{content:"$";position:absolute;right:12px;top:10px;width:26px;height:26px;border-radius:50%;border:1px solid #ff4f0070;color:#ff4f00aa;display:grid;place-items:center;font-size:13px;font-weight:700}
+.slip{width:120px;height:150px;background:
+ repeating-linear-gradient(#0000 0 18px,#ffffff14 18px 19px) 14px 38px/calc(100% - 28px) 80px no-repeat,
+ linear-gradient(#ffffff20,#ffffff20) 14px 14px/70px 8px no-repeat;border:1px solid #ffffff22;border-bottom:0;border-radius:9px 9px 0 0;
+ -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+ mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;background-color:#ffffff06}
+.minid{width:190px;height:112px;border:1px solid #ffffff22;border-radius:12px;background:#ffffff06;padding:12px}
+.minid svg{width:100%;height:100%}
+.hero .bgfx .fx{opacity:.9}
+@media(max-width:900px){.fx.hm{display:none}}
+.flt{position:absolute;z-index:2;background:#15171bf0;color:var(--ond);border:1px solid #ffffff26;border-radius:14px;padding:10px 14px;box-shadow:0 18px 40px -18px #000;animation:drift 7s ease-in-out infinite alternate;font-size:13px;line-height:1.3}
+.flt b{display:block;font-size:18px;font-weight:700;color:var(--acc)}
+.flt.f1{left:-18px;top:6%;--r:-3deg}
+.flt.f2{right:-14px;bottom:16%;--r:2deg;animation-delay:-3s}
+.flt.f3{right:-26px;top:-18px;--r:3deg;animation-delay:-5s;width:150px}
+.flt .ag{display:flex;align-items:flex-end;gap:5px;height:34px;margin-top:6px}
+.flt .ag i{flex:1;background:#eceef1;opacity:.75;border-radius:3px 3px 0 0}
+.flt .ag i:last-child{background:var(--acc);opacity:1}
+.flt .al{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-top:3px}
+.flt .ok{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#2ecc71;color:#08090a;font-weight:800;font-size:12px;margin-right:6px;vertical-align:-3px}
+.stage{position:relative}
+@media(max-width:640px){.flt.f3{display:none}.flt.f1{left:-4px;top:-14px}.flt.f2{right:-4px;bottom:44px}}
+.ticker{background:var(--acc);color:#fff;overflow:hidden;white-space:nowrap;padding:12px 0;font-weight:600;font-size:15px}
+.ticker .tt{display:inline-flex;gap:28px;padding-right:28px;animation:tick 40s linear infinite}
+.ticker:hover .tt{animation-play-state:paused}
+.ticker .tt span::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffffffaa;margin-left:28px;vertical-align:middle}
+@keyframes tick{to{transform:translateX(-100%)}}
+#about,#projects{position:relative;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27420%27 height=%27380%27%3E%3Cg fill=%27none%27 stroke=%27%230e0f11%27 stroke-opacity=%27.07%27 stroke-width=%271.2%27%3E%3Cg transform=%27translate%2830 40%29 rotate%28-8%29%27%3E%3Crect width=%27120%27 height=%27150%27 rx=%278%27/%3E%3Cpath d=%27M14 22h50M14 48h92M14 66h92M14 84h70M14 102h92M14 128h40%27/%3E%3Ccircle cx=%2798%27 cy=%2724%27 r=%2711%27/%3E%3Cpath d=%27M98 18v12M94 21h6a3 3 0 0 1 0 6h-6%27/%3E%3C/g%3E%3Cg transform=%27translate%28250 180%29 rotate%287%29%27%3E%3Cpath d=%27M0 0h110v130l-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z%27/%3E%3Cpath d=%27M14 22h60M14 44h82M14 62h82M14 80h50M60 104h36%27/%3E%3C/g%3E%3Cg transform=%27translate%28250 30%29%27%3E%3Crect width=%27130%27 height=%2780%27 rx=%278%27/%3E%3Cpath d=%27M16 64V48M34 64V36M52 64V42M70 64V28M88 64V34M106 64V20%27/%3E%3C/g%3E%3Cg transform=%27translate%2840 250%29%27%3E%3Crect width=%27140%27 height=%2786%27 rx=%278%27/%3E%3Cpath d=%27M14 66l24-18 22 10 26-26 22 12 20-20%27/%3E%3Ccircle cx=%27128%27 cy=%2724%27 r=%273%27/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:420px 380px}
+:root[data-theme=dark] #about,:root[data-theme=dark] #projects{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27420%27 height=%27380%27%3E%3Cg fill=%27none%27 stroke=%27%23ffffff%27 stroke-opacity=%27.06%27 stroke-width=%271.2%27%3E%3Cg transform=%27translate%2830 40%29 rotate%28-8%29%27%3E%3Crect width=%27120%27 height=%27150%27 rx=%278%27/%3E%3Cpath d=%27M14 22h50M14 48h92M14 66h92M14 84h70M14 102h92M14 128h40%27/%3E%3Ccircle cx=%2798%27 cy=%2724%27 r=%2711%27/%3E%3Cpath d=%27M98 18v12M94 21h6a3 3 0 0 1 0 6h-6%27/%3E%3C/g%3E%3Cg transform=%27translate%28250 180%29 rotate%287%29%27%3E%3Cpath d=%27M0 0h110v130l-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z%27/%3E%3Cpath d=%27M14 22h60M14 44h82M14 62h82M14 80h50M60 104h36%27/%3E%3C/g%3E%3Cg transform=%27translate%28250 30%29%27%3E%3Crect width=%27130%27 height=%2780%27 rx=%278%27/%3E%3Cpath d=%27M16 64V48M34 64V36M52 64V42M70 64V28M88 64V34M106 64V20%27/%3E%3C/g%3E%3Cg transform=%27translate%2840 250%29%27%3E%3Crect width=%27140%27 height=%2786%27 rx=%278%27/%3E%3Cpath d=%27M14 66l24-18 22 10 26-26 22 12 20-20%27/%3E%3Ccircle cx=%27128%27 cy=%2724%27 r=%273%27/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #about,:root:not([data-theme=light]) #projects{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27420%27 height=%27380%27%3E%3Cg fill=%27none%27 stroke=%27%23ffffff%27 stroke-opacity=%27.06%27 stroke-width=%271.2%27%3E%3Cg transform=%27translate%2830 40%29 rotate%28-8%29%27%3E%3Crect width=%27120%27 height=%27150%27 rx=%278%27/%3E%3Cpath d=%27M14 22h50M14 48h92M14 66h92M14 84h70M14 102h92M14 128h40%27/%3E%3Ccircle cx=%2798%27 cy=%2724%27 r=%2711%27/%3E%3Cpath d=%27M98 18v12M94 21h6a3 3 0 0 1 0 6h-6%27/%3E%3C/g%3E%3Cg transform=%27translate%28250 180%29 rotate%287%29%27%3E%3Cpath d=%27M0 0h110v130l-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8-11-8-11 8z%27/%3E%3Cpath d=%27M14 22h60M14 44h82M14 62h82M14 80h50M60 104h36%27/%3E%3C/g%3E%3Cg transform=%27translate%28250 30%29%27%3E%3Crect width=%27130%27 height=%2780%27 rx=%278%27/%3E%3Cpath d=%27M16 64V48M34 64V36M52 64V42M70 64V28M88 64V34M106 64V20%27/%3E%3C/g%3E%3Cg transform=%27translate%2840 250%29%27%3E%3Crect width=%27140%27 height=%2786%27 rx=%278%27/%3E%3Cpath d=%27M14 66l24-18 22 10 26-26 22 12 20-20%27/%3E%3Ccircle cx=%27128%27 cy=%2724%27 r=%273%27/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}}
+#impact{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27300%27 preserveAspectRatio=%27none%27 viewBox=%270 0 1200 300%27%3E%3Cpath d=%27M0 250 C120 230 180 190 300 200 S480 120 600 140 S780 60 900 90 S1080 30 1200 40%27 fill=%27none%27 stroke=%27%2523ff4f00%27 stroke-opacity=%27.35%27 stroke-width=%273%27/%3E%3Cpath d=%27M0 270 C150 260 220 240 340 238 S520 200 640 205 S840 150 960 160 S1120 120 1200 118%27 fill=%27none%27 stroke=%27%2523ffffff%27 stroke-opacity=%27.12%27 stroke-width=%272%27/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2722%27 height=%2722%27%3E%3Ccircle cx=%272%27 cy=%272%27 r=%271.2%27 fill=%27%23ffffff%27 fill-opacity=%27.09%27/%3E%3C/svg%3E");background-repeat:no-repeat,repeat;background-size:100% 260px,22px 22px;background-position:bottom,0 0}
+#skills,#education{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2732%27%3E%3Cpath d=%27M0 31.5h40%27 stroke=%27%230e0f11%27 stroke-opacity=%27.06%27/%3E%3C/svg%3E");background-size:40px 32px}
+:root[data-theme=dark] #skills,:root[data-theme=dark] #education{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2732%27%3E%3Cpath d=%27M0 31.5h40%27 stroke=%27%23ffffff%27 stroke-opacity=%27.05%27/%3E%3C/svg%3E")}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #skills,:root:not([data-theme=light]) #education{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2740%27 height=%2732%27%3E%3Cpath d=%27M0 31.5h40%27 stroke=%27%23ffffff%27 stroke-opacity=%27.05%27/%3E%3C/svg%3E")}}
+.inst::before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2722%27 height=%2722%27%3E%3Ccircle cx=%272%27 cy=%272%27 r=%271.2%27 fill=%27%23ffffff%27 fill-opacity=%27.07%27/%3E%3C/svg%3E");pointer-events:none}
+.inst>*{position:relative}
+footer::after{content:"Paid";position:absolute;right:-1%;top:4%;font-size:clamp(120px,20vw,260px);font-weight:800;line-height:1;color:transparent;-webkit-text-stroke:2px #ff4f0026;transform:rotate(-10deg);pointer-events:none;letter-spacing:-.04em}
+@media (prefers-reduced-motion:reduce){.fx,.flt,.ticker .tt{animation:none!important}}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.pc .vis path.ln{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+
+<nav>
+  <div class="in">
+    <a class="mark" href="#top"><i>RJ</i><span>Rishi Jeevan</span></a>
+    <div class="links" id="links">
+      <a href="#about">About</a>
+      <a href="#journey">Claim journey</a>
+      <a href="#experience">Experience</a>
+      <a href="#impact">Impact</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#education">Education</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<header class="band dk hero" id="top">
+  <div class="bgfx" aria-hidden="true">
+    <div class="fx bill" style="left:3%;top:8%;--r:-9deg;--d:-2s"></div>
+    <div class="fx minid hm" style="left:30%;bottom:6%;--r:3deg;--d:-6s;--t:18s"><svg viewBox='0 0 160 80' preserveAspectRatio='none'><g fill='#ffffff' fill-opacity='.18'><rect x='4' y='44' width='18' height='36' rx='2'/><rect x='30' y='30' width='18' height='50' rx='2'/><rect x='56' y='38' width='18' height='42' rx='2'/><rect x='82' y='20' width='18' height='60' rx='2'/><rect x='108' y='28' width='18' height='52' rx='2'/></g><rect x='134' y='10' width='18' height='70' rx='2' fill='#ff4f00' fill-opacity='.55'/></svg></div>
+    <div class="fx slip hm" style="left:44%;top:4%;--r:6deg;--d:-4s"></div>
+    <div class="fx minid" style="right:2%;bottom:4%;--r:-4deg;--d:-9s;--t:20s"><svg viewBox='0 0 160 80' preserveAspectRatio='none'><path d='M0 66 L26 52 L52 58 L78 34 L104 40 L130 18 L160 22' fill='none' stroke='#ff4f00' stroke-opacity='.6' stroke-width='2.5'/><path d='M0 74 L26 68 L52 70 L78 58 L104 62 L130 50 L160 52' fill='none' stroke='#ffffff' stroke-opacity='.22' stroke-width='2'/></svg></div>
+    <div class="fx bill hm" style="right:4%;top:6%;--r:10deg;--d:-1s;--t:19s"></div>
+    <div class="fx minid hm" style="left:2%;bottom:10%;--r:-3deg;--d:-12s"><svg viewBox='0 0 160 80'><circle cx='40' cy='40' r='28' fill='none' stroke='#ffffff' stroke-opacity='.16' stroke-width='12'/><circle cx='40' cy='40' r='28' fill='none' stroke='#ff4f00' stroke-opacity='.6' stroke-width='12' stroke-dasharray='120 176' transform='rotate(-90 40 40)'/><g fill='#ffffff' fill-opacity='.2'><rect x='84' y='22' width='60' height='7' rx='3'/><rect x='84' y='37' width='46' height='7' rx='3'/><rect x='84' y='52' width='54' height='7' rx='3'/></g></svg></div>
+  </div>
+  <div class="wrap hg">
+    <div class="hi">
+      <div class="kick">Revenue cycle analyst</div>
+      <h1>Rishi Jeevan<span>I keep claims clean and revenue moving.</span></h1>
+      <p class="rot" aria-live="off">I work on <b id="rotw">eligibility and prior authorization</b></p>
+      <div class="ctas">
+        <a class="cta p" href="#journey">Walk a claim with me</a>
+        <a class="cta" href="#projects">See my projects</a>
+      </div>
+      <div class="hstats">
+        <div><strong>96%+</strong><span>clean claim rate at Summa Health</span></div>
+        <div><strong>3+ yrs</strong><span>US and international RCM</span></div>
+        <div><strong>4</strong><span>analytics projects</span></div>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="flt f1"><b>96%+</b>Clean claim rate</div>
+      <div class="flt f3">AR aging buckets<div class="ag"><i style="height:100%"></i><i style="height:62%"></i><i style="height:40%"></i><i style="height:24%"></i></div><div class="al"><span>0-30</span><span>31-60</span><span>61-90</span><span>90+</span></div></div>
+      <div class="flt f2"><span class="ok">✓</span>ERA 835 posted</div>
+      <div class="claim" id="claim" role="img" aria-label="My resume drawn as a claim, stamped as a clean claim">
+        <div class="ch"><div><b>Claim: Rishi Jeevan</b><small>Revenue cycle analyst profile</small></div><div class="mono">Status<br><span id="cstat">Submitted</span></div></div>
+        <div class="cf">
+          <div><span>Provider</span><b>Rishi Jeevan</b></div>
+          <div><span>Current employer</span><b>Summa Health, since Sep 2025</b></div>
+          <div><span>Prior role</span><b>Omega Healthcare, US clients</b></div>
+          <div><span>Education</span><b>MBA, University of Findlay</b></div>
+        </div>
+        <table class="cl">
+          <thead><tr><th>Line</th><th>Description</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">01</td><td>Clean claim rate</td><td>96%+</td></tr>
+            <tr><td class="mono">02</td><td>Revenue cycle experience</td><td>3+ yrs</td></tr>
+            <tr><td class="mono">03</td><td>Claims a month at Omega</td><td>200+</td></tr>
+            <tr><td class="mono">04</td><td>Denial patterns found, capstone</td><td>$1.2M</td></tr>
+          </tbody>
+        </table>
+        <div class="cs1" id="csteps"><i>Submitted</i><i>Accepted</i><i>Adjudicated</i><i>Paid</i></div>
+        <div class="stamp">Clean claim<small>First pass</small></div>
+      </div>
+      <p class="claim-cap">Every value on this claim is from my resume.</p>
+    </div>
+  </div>
+</header>
+<div class="ticker" aria-hidden="true"><div class="tt"><span>Eligibility</span><span>Prior authorization</span><span>Charge capture</span><span>ICD-10 / CPT</span><span>Claim scrubbing</span><span>EDI 837</span><span>Clearinghouse</span><span>ERA / EDI 835</span><span>CARC / RARC</span><span>Appeals</span><span>AR follow-up</span><span>Clean claim rate</span><span>Net collection ratio</span><span>First-pass resolution</span><span>Charge lag</span><span>AR days</span></div><div class="tt"><span>Eligibility</span><span>Prior authorization</span><span>Charge capture</span><span>ICD-10 / CPT</span><span>Claim scrubbing</span><span>EDI 837</span><span>Clearinghouse</span><span>ERA / EDI 835</span><span>CARC / RARC</span><span>Appeals</span><span>AR follow-up</span><span>Clean claim rate</span><span>Net collection ratio</span><span>First-pass resolution</span><span>Charge lag</span><span>AR days</span></div></div>
+
+<section class="band alt" id="about">
+  <div class="wrap ab">
+    <div>
+      <div class="kick">About me</div>
+      <h2>Analyst on the billing floor, and in the data</h2>
+      <p class="lede">I've worked the claims myself, so the dashboards I build answer the questions a revenue cycle team actually asks.</p>
+    </div>
+    <div>
+      <div class="tabs" role="tablist" aria-label="About me" id="tabs">
+        <span class="pill-bg" id="pillbg" aria-hidden="true"></span>
+        <button class="tab" role="tab" id="t-sum" aria-controls="p-sum" aria-selected="true">In short</button>
+        <button class="tab" role="tab" id="t-comp" aria-controls="p-comp" aria-selected="false">Competencies</button>
+        <button class="tab" role="tab" id="t-cmp" aria-controls="p-cmp" aria-selected="false">Compliance and process</button>
+      </div>
+      <div class="tp" id="p-sum" role="tabpanel" aria-labelledby="t-sum">
+        <p class="summary">I'm a data-driven revenue cycle and business analyst with <mark>3+ years</mark> of US and international experience turning operational data into actionable insight. I use SQL, Power BI, Tableau and advanced Excel to build KPI dashboards, run trend and variance analysis, and drive process improvement. At Summa Health I manage end-to-end billing with a clean claim rate <mark>above 96%</mark>, and I partner with stakeholders to turn requirements into reporting and forecasting. My grounding covers eligibility, prior authorization, charge capture, denial management and AR recovery, backed by Lean Six Sigma and HIPAA and CMS compliance knowledge.</p>
+      </div>
+      <div class="tp" id="p-comp" role="tabpanel" aria-labelledby="t-comp" hidden><div class="comp" id="comp"></div></div>
+      <div class="tp" id="p-cmp" role="tabpanel" aria-labelledby="t-cmp" hidden><div class="comp" id="cmp"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="journey">
+  <div class="wrap">
+    <section class="inst" aria-labelledby="ij">
+      <div class="head">
+        <div><div class="kick">Claim journey</div><h2 id="ij" style="margin:0;font-size:clamp(26px,3.4vw,38px)">Follow a claim through my work</h2></div>
+        <p>Pick a stage, or press Walk the claim.</p>
+      </div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="scale">
+        <div class="rail"></div>
+        <div class="fill" id="fill"></div>
+        <div class="ptr" id="ptr"></div>
+        <div class="stops" id="stops" role="tablist" aria-label="Claim stages"></div>
+      </div>
+      <div class="ctrls">
+        <button class="btn" id="prev">Previous</button>
+        <button class="btn" id="next">Next</button>
+        <button class="btn p" id="play"><span id="playl">Walk the claim</span><span class="tm"></span></button>
+        <small>Arrow keys work too</small>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="band" id="experience" style="padding-top:0">
+  <div class="wrap">
+    <div class="sh">
+      <div><div class="kick">Experience</div><h2>From billing intern to revenue cycle analyst</h2>
+      <p class="lede">Hover the timeline to find a role, then open it to see what I did.</p></div>
+    </div>
+    <div class="tl">
+      <div class="axis"><div></div><div class="yrs" id="yrs"></div></div>
+      <div id="rows"></div>
+    </div>
+    <div class="jobs" id="jobs"></div>
+  </div>
+</section>
+
+<section class="band dk" id="impact">
+  <div class="wrap">
+    <div class="sh">
+      <div><div class="kick">Impact</div><h2>Numbers from my work</h2>
+      <p class="lede">Select a figure to see the story behind it. Figures marked projected are what my analysis forecast, not results measured afterward.</p></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tracked">
+      <div><h3>KPIs I track and report</h3><div class="kp" id="kp"></div></div>
+      <div class="kpdef" id="kpdef" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="skills">
+  <div class="wrap">
+    <div class="sh">
+      <div><div class="kick">Skills</div><h2>Skills, and where I've used them</h2>
+      <p class="lede">Bars count the roles and projects on my resume where each skill shows up. Select a skill, then jump straight to the work.</p></div>
+    </div>
+    <div class="sk">
+      <div>
+        <div class="filters" id="filters" role="group" aria-label="Skill group"></div>
+        <div class="bars" id="bars"></div>
+        <p class="also">Also in my toolkit: Tableau, Python and R basics, Snowflake (exposure), Cerner (exposure), MEDITECH (exposure) and Office Ally.</p>
+      </div>
+      <aside class="where" id="where" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="projects">
+  <div class="wrap">
+    <div class="sh">
+      <div><div class="kick">Projects</div><h2>Case studies</h2>
+      <p class="lede">Analytics work on claims, denials, AR and hospital finance. Open one to read the problem, what I did, what it produced and the results.</p></div>
+      <div class="pf" id="pf" role="group" aria-label="Filter projects"></div>
+    </div>
+    <div class="prj-grid" id="prj"></div>
+    <div class="cs" id="cases"></div>
+
+    <section class="live" id="live" aria-labelledby="lvh">
+      <div class="lh">
+        <div><span class="livedot">Live dashboard</span><h3 id="lvh" style="font-size:clamp(22px,3vw,30px);margin-top:8px">US hospital volume and revenue</h3>
+        <p>Explore about 4,800 US acute care hospitals from public CMS cost reports, 2018 to 2023, right here.</p></div>
+        <a href="dashboard/" target="_blank" rel="noopener">Open it full screen</a>
+      </div>
+      <div id="hospEmbed" title="US hospital volume and revenue"><a href="dashboard/" target="_blank" rel="noopener">Open the US hospital volume and revenue dashboard</a></div>
+    </section>
+  </div>
+</section>
+
+<section class="band" id="education">
+  <div class="wrap">
+    <div class="sh"><div><div class="kick">Education</div><h2>Degrees in business and technology</h2></div></div>
+    <div class="edu-grid" id="edu"></div>
+  </div>
+</section>
+
+<footer class="band dk" id="contact">
+  <div class="wrap">
+    <div class="ct">
+      <div>
+        <div class="kick">Contact</div>
+        <h2>Let's talk revenue cycle</h2>
+        <p>If you're hiring for revenue cycle or healthcare analytics work, I'd be glad to hear from you. LinkedIn is the best place to reach me.</p>
+      </div>
+      <div class="card">
+        <div class="u">linkedin.com/in/rishijeevan</div>
+        <div class="row2">
+          <a class="li-btn" href="https://www.linkedin.com/in/rishijeevan" target="_blank" rel="noopener">Open LinkedIn</a>
+          <button class="cp" id="copy">Copy profile link</button>
+        </div>
+        <div class="cpn" id="cpn" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="fine"><span>Every role, date and figure on this page comes from my resume.</span><a href="#top">Back to top</a></div>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dTitle"><div id="dbody"></div></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const li = (a, d=0) => a.map((x,i)=>`<li style="--i:${i+d}">${esc(x)}</li>`).join('');
+const chips = a => `<div class="chips">${a.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const toggle = (host, force) => {
+  const on = force ?? !host.classList.contains('open');
+  host.classList.toggle('open', on);
+  const b = host.querySelector(':scope > button');
+  if (b) b.setAttribute('aria-expanded', on);
+  host.dispatchEvent(new CustomEvent('tg'));
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (b) toggle(b.parentElement); });
+
+/* ---------- hero ---------- */
+const words = ['eligibility and prior authorization','charge capture and coding','claim scrubbing and submission','denial management','AR follow-up and recovery','KPI reporting in SQL and Power BI'];
+let wi = 0;
+if (!calm) setInterval(()=>{
+  const b = $('rotw'); b.classList.add('out');
+  setTimeout(()=>{ wi=(wi+1)%words.length; b.textContent=words[wi]; b.classList.remove('out'); },300);
+}, 2600);
+const steps = [...document.querySelectorAll('#csteps i')];
+const setCs = k => { steps.forEach((s,i)=>{s.classList.toggle('on',i<=k&&k<3);s.classList.toggle('paid',k===3&&i<=3)}); $('cstat').textContent = steps[k].textContent; };
+if (calm) setCs(3); else { let k=0; setCs(0); const ct = setInterval(()=>{k++; setCs(k); if(k>=3) clearInterval(ct);},450); }
+const stage = $('stage'), claim = $('claim');
+if (!calm && matchMedia('(hover:hover)').matches) {
+  stage.addEventListener('pointermove', e => {
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left)/r.width - .5, y = (e.clientY - r.top)/r.height - .5;
+    claim.style.setProperty('--ry', (x*16).toFixed(2)+'deg');
+    claim.style.setProperty('--rx', (-y*12).toFixed(2)+'deg');
+  });
+  stage.addEventListener('pointerleave', ()=>{ claim.style.removeProperty('--ry'); claim.style.removeProperty('--rx'); });
+}
+
+/* ---------- scroll progress ---------- */
+const prog = $('prog');
+const onScroll = () => { const h = document.documentElement; const p = h.scrollTop/((h.scrollHeight-h.clientHeight)||1); prog.style.transform = `scaleX(${Math.min(1,Math.max(0,p))})`; };
+addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+/* ---------- claim journey ---------- */
+const stages = [
+  {s:'Eligibility', t:'Eligibility and benefits', w:'I verify insurance eligibility, confirm benefits and complete pre-service financial clearance before a claim exists, using real-time payer portal checks.', where:['Summa Health','Omega Healthcare','Inficore Soft'], tools:['Availity','Change Healthcare / Optum','Epic insurance verification']},
+  {s:'Prior auth', t:'Prior authorization', w:'I submit prior authorizations through payer portals, so a missing authorization doesn\u2019t become the reason a claim is denied.', where:['Summa Health'], tools:['Availity','Change Healthcare / Optum']},
+  {s:'Charge capture', t:'Charge capture and coding', w:'I review charges and work with coding, clinical, HIM and patient access teams to fix charge capture discrepancies. At Omega I validated ICD-10 and CPT coding in pre-submission audits, and at Summa I contributed to a Lean charge lag reduction initiative.', where:['Summa Health','Omega Healthcare','Inficore Soft'], tools:['Epic charge review','ICD-10','CPT','HCPCS']},
+  {s:'Scrub and submit', t:'Claim scrubbing and submission', w:'I scrub claims and submit them electronically, keeping the clean claim rate above 96% with proactive pre-submission edits, and keep EDI 837 transactions accurate to minimize clearinghouse rejections.', where:['Summa Health','Omega Healthcare','Inficore Soft'], tools:['Waystar','EDI 837','UB-04','CMS-1500']},
+  {s:'Remittance', t:'Remittance and payment', w:'I retrieve ERAs, check EDI 835 accuracy and analyze EOBs. At Omega I reported on payment posting accuracy for client performance reviews.', where:['Summa Health','Omega Healthcare'], tools:['EDI 835','ERA / EOB analysis','Availity']},
+  {s:'Denials', t:'Denial management', w:'I run root cause analysis with CARC and RARC codes, sort denials by type (coding, eligibility, authorization, untimely filing, duplicate) and prepare appeal packages with clinical and administrative documentation.', where:['Summa Health','Omega Healthcare','Inficore Soft'], tools:['CARC / RARC codes','Epic denial queue']},
+  {s:'AR recovery', t:'AR follow-up and recovery', w:'I work Epic AR follow-up and underpayment queues daily, prioritizing high-dollar accounts to keep AR days within organizational benchmarks. At Omega, targeted payer follow-up and appeals consistently reduced outstanding AR balances.', where:['Summa Health','Omega Healthcare','Inficore Soft'], tools:['Epic work queues','AR aging analysis']},
+  {s:'Report and improve', t:'Reporting and improvement', w:'I track AR days, denial rate, clean claim rate, NCR and FPRR, and present findings and workflow recommendations to revenue cycle leadership. I also help train new billing staff on Epic workflows and denial categorization.', where:['Summa Health','Omega Healthcare'], tools:['SQL','Power BI','Excel','Lean']}
+];
+let cur = 0, timer = null;
+$('stops').innerHTML = stages.map((x,i)=>`<button class="stop" role="tab" data-k="${i}" aria-label="${esc(x.t)}"><i></i><span>${esc(x.s)}</span></button>`).join('');
+const stopEls = [...document.querySelectorAll('.stop')];
+const setStage = i => {
+  cur = (i + stages.length) % stages.length;
+  const x = stages[cur];
+  $('readout').innerHTML = `<div><div class="num">Stage ${cur+1} of ${stages.length}</div><h3>${esc(x.t)}</h3><p class="what">${esc(x.w)}</p></div>
+    <dl><div><dt>Where I've done it</dt><dd>${x.where.map(w=>`<span class="tag">${esc(w)}</span>`).join('')}</dd></div>
+    <div><dt>Tools and standards</dt><dd>${x.tools.map(w=>`<span class="tag">${esc(w)}</span>`).join('')}</dd></div></dl>`;
+  stopEls.forEach((b,k)=>{b.classList.toggle('on',k===cur);b.classList.toggle('done',k<cur);b.setAttribute('aria-selected',k===cur)});
+  const pos = (cur + .5) / stages.length * 100;
+  $('ptr').style.left = pos + '%';
+  $('fill').style.width = pos + '%';
+};
+const halt = () => { if (timer) { clearInterval(timer); timer = null; $('playl').textContent = 'Walk the claim'; $('play').classList.remove('run'); } };
+stopEls.forEach(b=>b.addEventListener('click',()=>{halt();setStage(+b.dataset.k)}));
+$('prev').addEventListener('click',()=>{halt();setStage(cur-1)});
+$('next').addEventListener('click',()=>{halt();setStage(cur+1)});
+$('play').addEventListener('click',()=>{
+  if (timer) { halt(); return; }
+  if (cur === stages.length-1) setStage(0);
+  $('playl').textContent = 'Pause'; $('play').classList.add('run');
+  timer = setInterval(()=>{ if (cur >= stages.length-1) { halt(); return; } setStage(cur+1); }, 3200);
+});
+$('journey').addEventListener('keydown',e=>{
+  if (e.key==='ArrowRight'){halt();setStage(cur+1);e.preventDefault()}
+  if (e.key==='ArrowLeft'){halt();setStage(cur-1);e.preventDefault()}
+});
+setStage(0);
+
+/* ---------- about ---------- */
+const tabs = [...document.querySelectorAll('.tab')];
+const movePill = () => { const t = tabs.find(x=>x.getAttribute('aria-selected')==='true'); const bg=$('pillbg'); bg.style.left=t.offsetLeft+'px'; bg.style.width=t.offsetWidth+'px'; bg.style.top=t.offsetTop+'px'; };
+tabs.forEach(t=>t.addEventListener('click',()=>{
+  tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);$(x.getAttribute('aria-controls')).hidden=!on});
+  movePill();
+}));
+const tabsObs = new ResizeObserver(movePill); tabsObs.observe($('tabs'));
+const groupCard = (g,i) => `<div class="cg${i===0?' open':''}"><button data-tg aria-expanded="${i===0}"><b>${esc(g.t)}</b><span class="c">${g.a.length}</span><span class="plus" aria-hidden="true"></span></button>
+  <div class="pn"><div><div><div class="chips">${g.a.map((x,k)=>`<span class="chip rv" style="--i:${k}">${esc(x)}</span>`).join('')}</div></div></div></div></div>`;
+const comp = [
+  {t:'Business and data analytics', a:['SQL querying and database reporting','Power BI and Tableau dashboards','Advanced Excel (pivot tables, Power Query, VLOOKUP / XLOOKUP)','Data visualization and storytelling']},
+  {t:'Performance and planning', a:['KPI development and performance reporting','Trend and variance analysis','Forecasting and predictive modeling','Requirements gathering and stakeholder management','Process mapping and workflow optimization']},
+  {t:'Revenue cycle management', a:['Revenue cycle management (RCM)','Denial and CARC / RARC analysis','Claims processing (UB-04 / CMS-1500)','AR follow-up and aging analysis','EDI 837 / 835 transaction processing']},
+  {t:'Data, process and systems', a:['ETL and data cleaning','Statistical analysis (Python / R basics)','Lean Six Sigma process improvement','Epic and clearinghouse systems (Waystar / Availity)','HIPAA and CMS compliance']}
+];
+const cmp = [
+  {t:'Compliance and regulations', a:['HIPAA','CMS billing guidelines','Medicare / Medicaid regulations','Value-based care reimbursement','Payer contract terms']},
+  {t:'Process improvement', a:['Lean Six Sigma (fundamentals)','Root cause analysis','PDCA cycle','Workflow optimization','Denial prevention protocols']},
+  {t:'Billing standards', a:['UB-04','CMS-1500','ICD-10-CM / PCS','CPT','HCPCS','CARC / RARC codes','EOB / ERA analysis']},
+  {t:'Emerging technology', a:['RPA in billing workflows','AI-assisted denial prevention','Clearinghouse automation','Predictive AR analytics']}
+];
+$('comp').innerHTML = comp.map(groupCard).join('');
+$('cmp').innerHTML = cmp.map(groupCard).join('');
+
+/* ---------- experience ---------- */
+const now = new Date();
+const t0 = new Date(2021,0,1), t1 = new Date(now.getFullYear()+1,0,1);
+const pct = d => Math.max(0,Math.min(100,(d-t0)/(t1-t0)*100));
+const ym = (y,m) => new Date(y,m-1,1);
+const jobs = [
+  {id:'summa', ab:'SH', title:'Revenue Cycle Analyst', org:'Summa Health', place:'Ohio, US', when:'Sep 2025 to present', current:true, hl:['96%+','clean claim rate I maintain'],
+   tools:['Epic (HB, PB, work queues)','Waystar','Availity','Change Healthcare / Optum','EDI 837 / 835','CARC / RARC'], pts:[
+    'Manage the end-to-end claim lifecycle: eligibility verification, pre-service financial clearance, charge review, claim scrubbing and electronic submission through Waystar, keeping a clean claim rate above 96% through pre-submission edits and front-end verification.',
+    'Monitor and resolve Epic work queues daily (Claim Edit, Denial, Charge Review, AR Follow-Up, Underpayment, Insurance Verification), prioritizing high-dollar accounts to keep AR days within organizational benchmarks.',
+    'Run denial root cause analysis with CARC and RARC codes, sorting denials by type, and prepare appeal packages with supporting clinical and administrative documentation.',
+    'Use Availity and Change Healthcare / Optum for real-time eligibility, prior authorization, claim status and ERA retrieval, keeping EDI 837/835 transactions accurate.',
+    'Track and report AR days, denial rate, clean claim rate, NCR and FPRR, presenting findings and workflow recommendations to revenue cycle leadership.',
+    'Applied Lean methods to billing workflow bottlenecks and contributed to a charge lag reduction initiative that streamlined charge entry and improved cash flow predictability.',
+    'Collaborate with coding, clinical, HIM and patient access teams on charge capture discrepancies, CMS-compliant documentation and revenue integrity audits.',
+    'Help onboard and train new billing staff on Epic workflows, CARC/RARC categorization, clearinghouse submission and payer-specific billing requirements.']},
+  {id:'omega', ab:'OH', title:'Revenue Cycle Analyst', org:'Omega Healthcare', place:'Hyderabad, India (US clients)', when:'Jan 2022 to Jun 2023', hl:['200+','claims processed monthly'],
+   tools:['CARC / RARC','ICD-10','CPT','Medicare','Medicaid','Commercial payers'], pts:[
+    'Managed end-to-end RCM operations for multiple US healthcare clients, processing 200+ claims monthly across Medicare, Medicaid and commercial payers, including eligibility verification, benefits confirmation and pre-claim financial clearance.',
+    'Ran AR follow-up and denial management with CARC/RARC codes, consistently reducing outstanding AR balances through targeted payer communication, appeals and escalation of systemic payer issues.',
+    'Validated ICD-10 and CPT coding accuracy in pre-submission audits, reducing claim rejections and keeping billing compliant with CMS, Medicare, Medicaid and commercial payer guidelines.',
+    'Compiled weekly and monthly KPI reports on denial rate, clean claim rate, payment posting accuracy and AR aging for client performance reviews, and flagged trending denial categories for correction.']},
+  {id:'inf', ab:'IS', title:'RCM / Medical Billing Intern', org:'Inficore Soft', place:'Hyderabad, India', when:'Aug 2021 to Dec 2021', hl:null,
+   tools:['ICD-10','CPT','HCPCS','CARC / RARC','HIPAA'], pts:[
+    'Supported RCM operations for US healthcare clients with eligibility verification, charge entry and claim submission, learning end-to-end billing under senior analysts.',
+    'Assisted with AR follow-up and denial tracking, recording CARC/RARC reasons and updating account notes, and built familiarity with ICD-10, CPT, HCPCS and HIPAA-compliant documentation.']}
+];
+const tlRows = [
+  {go:'summa', k:'job', lb:'Summa Health', sub:'Revenue Cycle Analyst', a:ym(2025,9), b:now, now:true},
+  {go:'omega', k:'job', lb:'Omega Healthcare', sub:'Revenue Cycle Analyst', a:ym(2022,1), b:ym(2023,6)},
+  {go:'inf', k:'job', lb:'Inficore Soft', sub:'Billing intern', a:ym(2021,8), b:ym(2021,12)},
+];
+const years = []; for (let y=2021; y<=t1.getFullYear(); y++) years.push(y);
+$('yrs').innerHTML = years.map(y=>`<span style="left:${pct(new Date(y,0,1))}%">'${String(y).slice(2)}</span>`).join('');
+$('rows').innerHTML = tlRows.map((r,i)=>`<button class="row" data-go="${r.go}">
+  <div class="lbl"><b>${esc(r.lb)}</b><span>${esc(r.sub)}</span></div>
+  <div class="trk"><div class="bar ${r.k==='edu'?'edu':r.k==='prj'?'prj':''}${r.now?' now':''}" style="left:${pct(r.a)}%;width:${Math.max(1.5,pct(r.b)-pct(r.a))}%;animation-delay:${i*90}ms"></div></div>
+</button>`).join('');
+$('jobs').innerHTML = jobs.map((j,n)=>`<article class="job${n===0?' open':''}" id="job-${j.id}">
+  <button data-tg aria-expanded="${n===0}">
+    <span class="dot" aria-hidden="true">${j.ab}</span>
+    <span><h3>${esc(j.org)}${j.current?'<span class="pill">Current role</span>':''}</h3><span class="m">${esc(j.title)} · ${esc(j.place)} · ${esc(j.when)}</span></span>
+    <span class="plus" aria-hidden="true"></span>
+  </button>
+  <div class="pn"><div><div class="body">
+    <ul>${li(j.pts)}</ul>
+    <aside class="rv" style="--i:2"><h4>Systems and standards</h4>${chips(j.tools)}${j.hl?`<div class="hl2"><strong>${esc(j.hl[0])}</strong><span>${esc(j.hl[1])}</span></div>`:''}</aside>
+  </div></div></div>
+</article>`).join('');
+const rowEls = [...document.querySelectorAll('.row')];
+const goTo = g => {
+  if (g.startsWith('p:')) { openProject(g.slice(2)); return; }
+  const el = $('job-'+g) || $('ed-'+g);
+  if (!el) return;
+  toggle(el, true);
+  el.scrollIntoView({block:'center'});
+  el.querySelector(':scope > button').focus({preventScroll:true});
+};
+rowEls.forEach(r=>r.addEventListener('click',()=>goTo(r.dataset.go)));
+document.querySelectorAll('.job').forEach(j=>{
+  const id = j.id.slice(4); const r = rowEls.find(x=>x.dataset.go===id);
+  j.addEventListener('pointerenter',()=>r?.classList.add('hl'));
+  j.addEventListener('pointerleave',()=>r?.classList.remove('hl'));
+});
+
+/* ---------- impact ---------- */
+const kpis = [
+  {v:96, pre:'', suf:'%+', d:'Clean claim rate', s:'Summa Health', more:'I keep it there with proactive pre-submission edits and front-end verification, scrubbing claims before they go out through Waystar.'},
+  {v:200, pre:'', suf:'+', d:'Claims processed monthly', s:'Omega Healthcare, US clients', more:'Across Medicare, Medicaid and commercial payers, from eligibility and benefits checks through AR follow-up and denial management.'},
+  {v:1.2, pre:'$', suf:'M', dec:1, d:'In denial patterns identified', s:'MBA capstone', more:'Found by CARC code across 10,000+ medical claims. My SQL and Power BI analysis projected a 15% denial rate reduction.'},
+  {v:25000, pre:'', suf:'+', d:'Claim and remittance records modeled', s:'Denial analytics dashboard', more:'837 and 835 records cleaned and joined into one denial-tracking model, cutting manual report pulls from hours to minutes.'}
+];
+const fmt = (k,x) => k.pre + (k.dec ? x.toFixed(k.dec) : Math.round(x).toLocaleString('en-US')) + k.suf;
+$('kpis').innerHTML = kpis.map((k,i)=>`<div class="kpi" id="kpi${i}"><button data-tg aria-expanded="false">
+  <strong data-k="${i}">${esc(fmt(k,k.v))}</strong><p>${esc(k.d)}</p><small>${esc(k.s)}</small>
+  <span class="hint">See the story +</span></button>
+  <div class="pn"><div><p class="rv">${esc(k.more)}</p></div></div></div>`).join('');
+document.querySelectorAll('.kpi').forEach(k=>k.addEventListener('tg',()=>{k.querySelector('.hint').textContent = k.classList.contains('open') ? 'Close −' : 'See the story +'}));
+if (!calm && 'IntersectionObserver' in window) {
+  const countObs = new IntersectionObserver(es=>{
+    if (!es.some(e=>e.isIntersecting)) return;
+    countObs.disconnect();
+    const els = [...document.querySelectorAll('.kpi strong')]; const t = performance.now();
+    const tick = n => { const p = Math.min(1,(n-t)/1400), e = 1-(1-p)**3;
+      els.forEach(el=>{const k=kpis[+el.dataset.k]; el.textContent = fmt(k, k.v*e);});
+      if (p<1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  },{threshold:.4});
+  countObs.observe($('kpis'));
+}
+const kdefs = [
+  ['AR days','How long, on average, it takes to collect what\u2019s owed. I monitor Epic AR queues daily and prioritize high-dollar accounts to keep it within benchmarks.'],
+  ['Denial rate','The share of claims payers deny. I break denials down by CARC and RARC reason to find what\u2019s preventable.'],
+  ['Clean claim rate','The share of claims accepted on first submission without edits. I keep mine above 96% at Summa Health.'],
+  ['Net collection ratio','How much of the collectible amount is actually collected. My AR prioritization model projected an improvement in it.'],
+  ['First-pass resolution rate','The share of claims resolved on the first submission. I report it to revenue cycle leadership alongside the other KPIs.'],
+  ['Charge lag','The time between a service and its charge entry. I contributed to a charge lag reduction initiative at Summa Health.']
+];
+$('kp').innerHTML = kdefs.map(([n],i)=>`<button data-i="${i}" aria-pressed="false">${esc(n)}</button>`).join('');
+const kpBtns = [...document.querySelectorAll('#kp button')];
+const setKp = i => { kpBtns.forEach((b,k)=>b.setAttribute('aria-pressed',k===i)); $('kpdef').innerHTML = `<b>${esc(kdefs[i][0])}</b><p>${esc(kdefs[i][1])}</p>`; };
+kpBtns.forEach(b=>b.addEventListener('click',()=>setKp(+b.dataset.i)));
+setKp(2);
+
+/* ---------- skills ---------- */
+const src = {summa:['Summa Health','Role'], omega:['Omega Healthcare','Role'], inf:['Inficore Soft','Internship'], cap:['MBA capstone','Project'], den:['Denial analytics dashboard','Project'], ar:['AR prioritization model','Project'], hosp:['Hospital volume and revenue dashboard','Project']};
+const skills = [
+  {n:'CARC / RARC denial analysis', g:'rcm', u:['summa','omega','inf','cap','den']},
+  {n:'AR follow-up and aging', g:'rcm', u:['summa','omega','inf','ar']},
+  {n:'Eligibility and prior auth', g:'rcm', u:['summa','omega','inf']},
+  {n:'ICD-10 / CPT / HCPCS', g:'rcm', u:['omega','inf','cap']},
+  {n:'HIPAA and CMS compliance', g:'rcm', u:['summa','omega','inf']},
+  {n:'UB-04 / CMS-1500', g:'rcm', u:['cap']},
+  {n:'EDI 837 / 835', g:'sys', u:['summa','den']},
+  {n:'Epic (HB, PB, work queues)', g:'sys', u:['summa']},
+  {n:'Waystar', g:'sys', u:['summa']},
+  {n:'Availity', g:'sys', u:['summa']},
+  {n:'Change Healthcare / Optum', g:'sys', u:['summa']},
+  {n:'KPI reporting', g:'ana', u:['summa','omega','cap','hosp']},
+  {n:'SQL', g:'ana', u:['cap','den','ar']},
+  {n:'Power BI', g:'ana', u:['cap','den']},
+  {n:'Excel', g:'ana', u:['ar']},
+  {n:'Python', g:'ana', u:['hosp']},
+  {n:'Lean process improvement', g:'ana', u:['summa']}
+];
+const groups = [['all','All'],['rcm','Revenue cycle'],['sys','Systems'],['ana','Analytics']];
+let grp = 'all', sel = skills[0].n;
+const mx = Math.max(...skills.map(s=>s.u.length));
+$('filters').innerHTML = groups.map(([k,l])=>`<button class="fl" data-g="${k}" aria-pressed="false">${l}<i>${skills.filter(s=>k==='all'||s.g===k).length}</i></button>`).join('');
+const drawSkills = (rebuild=true) => {
+  document.querySelectorAll('.fl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===grp));
+  const list = skills.filter(s=>grp==='all'||s.g===grp);
+  if (!list.some(s=>s.n===sel)) sel = list[0].n;
+  if (rebuild) {
+    $('bars').innerHTML = list.map((s,i)=>`<button class="sb" style="--i:${i}" data-n="${esc(s.n)}"><span>${esc(s.n)}</span><span class="t"><i style="width:${s.u.length/mx*100}%"></i></span><span class="n">${s.u.length}</span></button>`).join('');
+    document.querySelectorAll('.sb').forEach(b=>{
+      b.addEventListener('click',()=>{sel=b.dataset.n;drawSkills(false)});
+    });
+  }
+  document.querySelectorAll('.sb').forEach(b=>{const on=b.dataset.n===sel;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  const s = skills.find(x=>x.n===sel);
+  $('where').innerHTML = `<div class="k">Shows up in ${s.u.length} ${s.u.length===1?'place':'places'}</div><h3>${esc(s.n)}</h3><ul>${s.u.map((k,i)=>`<li style="--i:${i}"><button data-to="${k}">${esc(src[k][0])}<span>${esc(src[k][1])} →</span></button></li>`).join('')}</ul>`;
+  $('where').querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.to; goTo(['cap','den','ar','hosp'].includes(k)?'p:'+k:k)}));
+};
+document.querySelectorAll('.fl').forEach(b=>b.addEventListener('click',()=>{grp=b.dataset.g;drawSkills()}));
+drawSkills();
+
+/* ---------- projects ---------- */
+const HOSP = 'dashboard/';
+const DEMO = {cap:'demos/capstone/', den:'demos/denials/', ar:'demos/ar/'}; // live demos: rebuilds with synthetic claims on public code sets
+const projects = [
+  {id:'cap', tags:['den'], t:'Revenue cycle analytics: MBA capstone', when:'University of Findlay · Aug 2024 to Dec 2024',
+   big:[['10,000+','claims analyzed'],['$1.2M','in denial patterns found'],['15%','denial rate cut (projected)']],
+   tools:['SQL','Power BI','ICD-10','CPT','HCPCS','UB-04','CMS-1500','CARC codes','MGMA benchmarks','RPA simulation'],
+   problem:'Find where claim denials were costing money across payer categories, and give leadership a clear path to fewer denials and faster billing.',
+   did:['Analyzed 10,000+ medical claims end to end across payer categories using ICD-10, CPT, HCPCS, UB-04 and CMS-1500 standards.','Traced denial patterns by CARC code, which surfaced $1.2M in denials.','Built SQL queries and Power BI dashboards to measure the patterns and project the effect of fixing them.','Developed payer performance scorecards benchmarking AR days, denial rate, clean claim rate and NCR against MGMA industry standards.','Simulated RPA-based billing automation to estimate how much manual processing it could remove.'],
+   made:['Power BI dashboards on denial patterns','Payer performance scorecards against MGMA benchmarks','An RCM improvement roadmap, presented to an executive panel'],
+   results:['$1.2M in denial patterns identified by CARC code','15% denial rate reduction (projected)','30% less manual processing time from RPA billing automation (projected)','Expected gains in clean claim rate and staff productivity']},
+  {id:'den', tags:['den'], t:'End-to-end denial analytics dashboard', when:'Personal project',
+   big:[['25,000+','claim and remittance records'],['Top 5','denial drivers surfaced'],['12–15%','fewer preventable denials (projected)']],
+   tools:['SQL','Power BI','EDI 837 / 835','CARC / RARC'],
+   problem:'Denial reporting meant pulling claim and remittance data together by hand, which took hours, and the biggest denial drivers were hard to see at a glance.',
+   did:['Engineered a SQL pipeline that cleaned and joined 25,000+ claim and remittance records (837/835) into a single denial-tracking model.','Segmented every denial by CARC/RARC reason, payer, service line and provider.','Built an interactive Power BI dashboard with payer and date-range filters.','Used the dashboard to rank the top 5 denial drivers: eligibility, authorization, coding, untimely filing and duplicates.'],
+   made:['One denial-tracking data model','An interactive Power BI dashboard with payer and date filters','A targeted denial prevention plan'],
+   results:['Manual report-pull time cut from hours to minutes','Top 5 denial drivers made visible','12–15% reduction in preventable denials (projected)']},
+  {id:'ar', tags:['ar'], t:'AR prioritization and cash recovery model', when:'Personal project',
+   big:[['3','scoring factors'],['Daily','prioritized worklist']],
+   tools:['SQL','Excel','AR aging','NCR analysis'],
+   problem:'Open AR needed a clear order of attack, so follow-up time went first to the accounts most likely to pay, and so the revenue lost to charge lag and untimely filing could be measured.',
+   did:['Designed an AR aging model in SQL and Excel that scores every open account by dollar value, aging bucket and payer payment behavior.','Turned the scores into a daily worklist that puts the highest-recovery accounts first.','Quantified revenue leakage from charge lag and untimely filing.','Modeled the cash-flow impact of working AR in priority order.'],
+   made:['An AR scoring model in SQL and Excel','A daily prioritized follow-up worklist','A cash-flow impact model'],
+   results:['Follow-up effort focused on the highest-recovery accounts first','Projected improvement in net collection ratio (NCR)','Projected reduction in AR over 90 days']},
+  {id:'hosp', tags:['hosp'], t:'US hospital volume and revenue dashboard', when:'Personal project · public CMS data, 2018 to 2023',
+   big:[['~4,800','acute care hospitals'],['6','years of cost reports'],['5','dashboard views']],
+   tools:['Python','CMS Hospital Provider Cost Report','Interactive dashboard','Data dictionary'],
+   problem:'Hospital patient volume and revenue sit in public Medicare cost reports, but the raw files are hard to read and compare. I wanted one place to see the trends and compare hospitals.',
+   did:['Pulled the CMS Hospital Provider Cost Report public files for 2018 to 2023 from data.cms.gov.','Kept one full-year report per hospital per year, covering short-term acute care, critical access and children\u2019s hospitals.','Blanked values that can\u2019t be right instead of guessing, and checked sample hospitals field by field against data.cms.gov.','Built an interactive dashboard with filters for year, state, hospital type, ownership and rural or urban.','Added views for patient volume, the path from gross charges to net revenue, margins, AR days and a searchable hospital explorer.'],
+   made:['An interactive dashboard with overview, volume, revenue, hospital and data views','Cleaned CSV tables and a data dictionary','Python scripts that produce every number'],
+   results:['Discharges, payer mix, gross charges, net patient revenue, margins and AR days in one place','Filters down to a single state, hospital type or ownership group','A searchable explorer for individual hospitals']}
+];
+const filters = [['all','All projects'],['den','Denials'],['ar','AR'],['hosp','Hospital data']];
+let pfSel = 'all';
+$('pf').innerHTML = filters.map(([k,l])=>`<button class="fl" data-f="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('');
+const art = (seed, kind) => {
+  const n = 10, pts = Array.from({length:n},(_,i)=>[18+i*40, 110 - ((Math.sin(i*1.25+seed)*.5+.5)*50 + i*3)]);
+  const d = pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 400 132" preserveAspectRatio="none" aria-hidden="true">
+    ${pts.map(p=>`<rect x="${p[0]-11}" y="${p[1]+12}" width="22" height="${(132-p[1]-12).toFixed(1)}" rx="3" fill="#eceef1" opacity=".12" style="transition:opacity .3s"/>`).join('')}
+    <path class="ln" d="${d}" fill="none" stroke="#ff4f00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${pts[n-1][0]}" cy="${pts[n-1][1]}" r="6" fill="#ff4f00"/></svg><span class="lbl">${esc(kind)}</span>`;
+};
+const kinds = {cap:'Denials by CARC code', den:'Denial drivers', ar:'AR worklist', hosp:'Hospital revenue trend'};
+const demoBox = p => {
+  if (p.id==='hosp') return `<div class="demo"><a href="${HOSP}" target="_blank" rel="noopener">Open the live dashboard</a><small>Built with public CMS data</small><button class="lnk" data-live>See it on this page</button></div>`;
+  return DEMO[p.id]
+    ? `<div class="demo"><a href="${esc(DEMO[p.id])}" target="_blank" rel="noopener">Open the live demo</a><small>Rebuilt demo with synthetic claims on public code sets</small></div>`
+    : `<div class="demo"><b>Live demo</b><small>Coming soon</small></div>`;
+};
+const caseStudy = (p,live=true) => `<div class="dh"><h2${live?' id="dTitle"':''}>${esc(p.t)}</h2><div class="when">${esc(p.when)}</div>
+    ${live?'<button class="x" data-close aria-label="Close">×</button>':''}
+    <div class="big">${p.big.map(([a,b],i)=>`<div style="--i:${i}"><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join('')}</div></div>
+  ${live?`<div class="dn">${['Problem','What I did','Results','Tools'].map((x,i)=>`<button data-jump="s${i}">${x}</button>`).join('')}</div>`:''}
+  <div class="db">
+    <div class="pd" id="${live?'s0':''}" style="--i:0"><h4>The problem</h4><p>${esc(p.problem)}</p></div>
+    <div class="pd" id="${live?'s1':''}" style="--i:1"><h4>What I did</h4><ol>${li(p.did)}</ol></div>
+    <div class="two" id="${live?'s2':''}"><div class="pd" style="--i:2"><h4>What it produced</h4><ul>${p.made.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="pd" style="--i:3"><h4>Results</h4><ul class="res">${p.results.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>
+    <div class="pd" id="${live?'s3':''}" style="--i:4"><h4>Tools and standards</h4>${chips(p.tools)}</div>
+    <div class="pd" style="--i:5">${demoBox(p)}</div>
+  </div>`;
+$('prj').innerHTML = projects.map((p,i)=>`<button class="pc" data-p="${p.id}" data-tags="${p.tags.join(' ')}">
+  <div class="vis">${art(i*1.7, kinds[p.id])}</div>
+  <div class="in">
+    ${p.id==='hosp'?'<span class="badge">Live dashboard</span>':''}
+    <h3>${esc(p.t)}</h3><div class="when">${esc(p.when)}</div>
+    <div class="big">${p.big.map(([a,b])=>`<div><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join('')}</div>
+    <span class="go">Read the case study${DEMO[p.id]||p.id==='hosp'?' and try the demo':''} <i>→</i></span>
+  </div>
+</button>`).join('');
+$('cases').innerHTML = projects.map(p=>`<section>${caseStudy(p,false)}</section>`).join('');
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{
+  pfSel = b.dataset.f;
+  document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('.pc').forEach(c=>{ c.hidden = pfSel!=='all' && !c.dataset.tags.split(' ').includes(pfSel); });
+}));
+const dlg = $('dlg');
+let lastFocus = null;
+function openProject(id){
+  const p = projects.find(x=>x.id===id); if (!p) return;
+  lastFocus = document.activeElement;
+  $('dbody').innerHTML = caseStudy(p);
+  if (dlg.open) dlg.close();
+  try { dlg.showModal(); } catch(e) { dlg.setAttribute('open',''); }
+  dlg.scrollTop = 0;
+}
+document.querySelectorAll('.pc').forEach(c=>c.addEventListener('click',()=>openProject(c.dataset.p)));
+dlg.addEventListener('click',e=>{
+  if (e.target===dlg || e.target.closest('[data-close]')) { dlg.close(); return; }
+  const j = e.target.closest('[data-jump]'); if (j) { $(j.dataset.jump)?.scrollIntoView({block:'start'}); return; }
+  if (e.target.closest('[data-live]')) { dlg.close(); lastFocus=null; $('live').scrollIntoView({block:'start'}); }
+});
+dlg.addEventListener('close',()=>{ lastFocus?.focus?.({preventScroll:true}); });
+const fromHash = () => { const m = location.hash.match(/^#project-(cap|den|ar|hosp)$/); if (m) openProject(m[1]); };
+addEventListener('hashchange', fromHash); fromHash();
+
+/* ---------- education ---------- */
+const edu = [
+  {id:'mba', yr:'2023<br>2025', t:'Master of Business Administration (MBA)', s:'University of Findlay, Findlay, Ohio', w:'Aug 2023 to Aug 2025',
+   body:'My capstone applied revenue cycle analytics to 10,000+ medical claims and ended with an improvement roadmap presented to an executive panel.', link:'cap'},
+  {id:'btech', yr:'2018<br>2022', t:'Bachelor of Technology', s:'GRIET College, Hyderabad, India', w:'Jul 2018 to May 2022',
+   body:'My billing internship at Inficore Soft, from Aug to Dec 2021, overlapped my final year.', link:null}
+];
+$('edu').innerHTML = edu.map(e=>`<div class="ed" id="ed-${e.id}"><button data-tg aria-expanded="false"><span class="yr" aria-hidden="true">${e.yr}</span><div><h3>${esc(e.t)}</h3><p>${esc(e.s)} · ${esc(e.w)}</p></div><span class="plus" aria-hidden="true"></span></button>
+  <div class="pn"><div><div><p class="rv">${esc(e.body)}</p>${e.link?`<button class="lnk rv" style="--i:1" data-p2="${e.link}">Read the capstone case study</button>`:''}</div></div></div></div>`).join('');
+document.querySelectorAll('[data-p2]').forEach(b=>b.addEventListener('click',()=>openProject(b.dataset.p2)));
+
+/* ---------- contact ---------- */
+$('copy').addEventListener('click',()=>{
+  const url = 'https://www.linkedin.com/in/rishijeevan';
+  const done = ok => { $('cpn').textContent = ok ? 'Link copied' : 'Copy failed. The link is linkedin.com/in/rishijeevan'; setTimeout(()=>$('cpn').textContent='',3500); };
+  try { navigator.clipboard.writeText(url).then(()=>done(true),()=>done(false)); } catch(e) { done(false); }
+});
+
+/* ---------- nav highlight ---------- */
+const navLinks = [...document.querySelectorAll('#links a')];
+if ('IntersectionObserver' in window) {
+  const navObs = new IntersectionObserver(es=>{
+    es.forEach(e=>{ if (e.isIntersecting) navLinks.forEach(a=>a.classList.toggle('li', a.getAttribute('href')==='#'+e.target.id)); });
+  },{rootMargin:'-40% 0px -55% 0px'});
+  navLinks.forEach(a=>{const s=document.querySelector(a.getAttribute('href')); if (s) navObs.observe(s);});
+}
+}
+</script>
+<script>
+{
+const el = document.getElementById('hospEmbed');
+const f = document.createElement('iframe');
+f.src = 'dashboard/'; f.title = 'US hospital volume and revenue dashboard'; f.loading = 'lazy';
+f.style.cssText = 'width:100%;height:100%;border:0;border-radius:14px;background:#fff';
+el.replaceChildren(f);
+}
+</script>
+</body>
+</html>

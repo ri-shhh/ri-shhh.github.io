@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue cycle capstone</title>
+<meta name="claude:search" content="Rebuilt MBA capstone dashboard on synthetic medical claims. It breaks initial denials down by CARC code and category, scores six made-up payers on AR days, denial rate, clean claim rate, net collection rate and days to pay, and lets the viewer test denial-prevention and billing-automation assumptions. Filters cover payer, claim form, service line and quarter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mute:#c9bccf;--rose:#ff8fa3;--dusk:#8f7aa8;--panel:#24162b;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+html{background:var(--bg)}
+html[data-theme="light"],html[data-theme="dark"]{background:var(--bg);color-scheme:dark}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:"Inter Tight",system-ui,sans-serif;margin:0}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;max-width:26ch;margin:.35em 0 .45em}
+h2{font-weight:300;font-size:clamp(28px,3.6vw,40px);line-height:1.08;max-width:30ch;margin-bottom:.35em}
+h3{font-weight:500;font-size:19px;line-height:1.3;margin-bottom:.4em}
+p{margin:.4em 0 .8em}
+.label{color:var(--mute);font-size:14px;margin:0}
+.lede{color:var(--mute);font-size:17px;max-width:72ch;margin:0}
+.sub{color:var(--mute);font-size:15px;max-width:76ch}
+.note{color:var(--mute);font-size:14px}
+.top{padding-bottom:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+section.band{border-top:1px solid var(--line)}
+
+/* filters */
+.fbar{background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px;z-index:10}
+@media(min-width:900px){.fbar{position:sticky;top:0}}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;align-items:end}
+.f{display:grid;gap:3px;font-size:14px;color:var(--mute)}
+select,input[type=number]{font:16px Inter,system-ui,sans-serif;min-height:44px;background:#2d1d36;color:var(--ink);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 10px;width:100%}
+button{font:500 15px Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.32);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:rgba(255,255,255,.06)}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rose);background:transparent}
+#fsummary{margin:6px 0 0;font-size:14px;color:var(--mute)}
+
+/* hero chart + figures */
+.heroGrid{position:relative;margin-top:6px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;margin:0 0 26px}
+@media(min-width:760px){.figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px){.heroGrid:not(.figsBelow) .figs{position:absolute;right:0;bottom:0;width:min(42%,500px);grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:10px 0 4px 18px;background:var(--bg)}}
+.fig .v{font:300 clamp(36px,4.6vw,58px)/1 "Inter Tight",system-ui,sans-serif}
+.fig .v.hi{color:var(--rose)}
+.fig .l{font-size:15px;margin-top:6px}
+.fig .s{font-size:13px;color:var(--mute);line-height:1.4}
+.charthead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.charthead h2{font-size:clamp(22px,2.6vw,28px);margin:0}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;gap:4px}
+.brow{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr);gap:14px;align-items:center;min-height:48px;padding:3px 4px;border-radius:8px}
+.brow:hover{background:rgba(255,255,255,.04)}
+.blab{font-size:14px;line-height:1.3}
+.blab b{font-weight:600}
+.blab .cat{display:block;color:var(--mute);font-size:13px}
+.btrack{display:flex;align-items:center;gap:8px}
+.bar{height:22px;border-radius:0 6px 6px 0;background:var(--dusk);flex:none;min-width:2px}
+.bar.hi{background:var(--rose)}
+.bval{font-size:14px;white-space:nowrap}
+@media(max-width:600px){.brow{grid-template-columns:minmax(0,1fr);gap:4px}}
+.empty{color:var(--mute);padding:18px 0}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:14px}
+tr.sel td{background:rgba(255,143,163,.08)}
+tr.total td{border-top:1px solid rgba(255,255,255,.3);font-weight:500}
+.met{color:var(--mute);font-size:13px;display:block}
+.miss{color:var(--rose);font-size:13px;display:block}
+.minibar{height:6px;border-radius:3px;background:var(--dusk);margin-top:5px;margin-left:auto}
+.minibar.hi{background:var(--rose)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.status{font-size:14px;color:var(--mute)}
+details{margin-top:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+
+/* trend chart */
+#trend{width:100%;min-height:260px;position:relative}
+#trend svg{display:block;overflow:visible}
+.ax{fill:var(--mute);font-size:13px;font-family:Inter,system-ui,sans-serif}
+.grid line{stroke:var(--line)}
+
+/* form cards */
+.formcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin:10px 0 0;font-size:15px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;text-align:right}
+.codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 18px;margin:0;padding:0;list-style:none;font-size:15px}
+.codes li{border-bottom:1px solid var(--line);padding:6px 0;display:flex;justify-content:space-between;gap:10px}
+.codes li span:first-child{color:var(--mute)}
+
+/* targets */
+.targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:14px 0 18px}
+
+/* heat */
+.heat{min-width:760px;font-size:13px}
+.heat td,.heat th{text-align:center;padding:0;border-bottom:2px solid var(--bg)}
+.heat th{padding:6px 2px}
+.heat td:first-child,.heat th:first-child{text-align:left;padding:6px 8px 6px 0;font-size:14px;white-space:nowrap}
+.heat .cell{display:flex;align-items:center;justify-content:center;min-height:40px;margin:0 1px;border-radius:4px;font-size:13px}
+.heat .out{opacity:.35}
+
+/* calculators */
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin:18px 0}
+.res .v{font:300 clamp(30px,3.6vw,44px)/1.05 "Inter Tight",system-ui,sans-serif}
+.res .v.hi{color:var(--rose)}
+.res .l{font-size:15px}
+.res .s{font-size:13px;color:var(--mute)}
+.slider{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:8px;align-items:center}
+.slider output{text-align:right;font-size:15px}
+td.ctl{min-width:150px}
+td input[type=number]{max-width:7em;margin-left:auto;display:block}
+@media(max-width:600px){td input[type=number]{margin-left:0}}
+
+/* roadmap */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card h3{margin-bottom:.5em}
+.card .ev{color:var(--mute);font-size:15px}
+.card dl{margin:10px 0 0;display:grid;gap:8px}
+.card dt{font-size:14px;color:var(--mute)}
+.card dd{margin:0}
+
+/* definitions + built */
+.defs{display:grid;gap:12px;margin:0}
+.defs dt{font-weight:600}
+.defs dd{margin:0 0 6px;color:var(--mute)}
+pre{background:#120a16;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;line-height:1.5;max-height:420px}
+ol.steps{padding-left:1.2em;max-width:80ch}
+ol.steps li{margin-bottom:8px}
+footer.band{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+
+#tip{position:fixed;z-index:30;pointer-events:none;background:#0f0813;border:1px solid rgba(255,255,255,.25);color:var(--ink);padding:8px 10px;border-radius:8px;font-size:14px;line-height:1.4;max-width:min(320px,calc(100vw - 16px));white-space:pre-line;display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <p class="label">Rebuilt demo · synthetic claims data · public code sets (ICD-10-CM, HCPCS/CPT numbers, X12 CARC/RARC)</p>
+    <h1 id="title">Revenue cycle denial and payer analysis</h1>
+    <p class="lede" id="subtitle"></p>
+  </div>
+</header>
+
+<div class="fbar band" style="padding-block:10px">
+  <div class="wrap">
+    <div class="filters" role="group" aria-label="Filters">
+      <label class="f" for="fPayer">Payer<select id="fPayer"></select></label>
+      <label class="f" for="fForm">Claim form<select id="fForm"></select></label>
+      <label class="f" for="fSl">Service line<select id="fSl"></select></label>
+      <label class="f" for="fQ">Quarter of service<select id="fQ"></select></label>
+      <button type="button" id="fReset">Reset filters</button>
+    </div>
+    <p id="fsummary" aria-live="polite"></p>
+  </div>
+</div>
+
+<main>
+<section class="band" style="border-top:0" aria-labelledby="carcHead">
+  <div class="wrap">
+  <div class="heroGrid" id="heroGrid">
+    <div class="figs" id="figs">
+      <div class="fig"><div class="v" id="kClaims">–</div><div class="l">Claims analyzed</div><div class="s" id="kClaimsS"></div></div>
+      <div class="fig"><div class="v hi" id="kIdr">–</div><div class="l">Initial denial rate</div><div class="s" id="kIdrS"></div></div>
+      <div class="fig"><div class="v" id="kDen">–</div><div class="l">Denied charges</div><div class="s" id="kDenS"></div></div>
+      <div class="fig"><div class="v" id="kNcr">–</div><div class="l">Net collection rate</div><div class="s" id="kNcrS"></div></div>
+    </div>
+    <div class="chartBox">
+      <div class="charthead">
+        <h2 id="carcHead">Denied charges by CARC code, top 10</h2>
+        <div class="key" id="carcKey"></div>
+      </div>
+      <p class="sub" style="margin-top:0">Original claims denied on the payer's first response, by the CARC code on the denial. Dollars are billed charges on those claims. Hover or focus a bar for counts and expected payment.</p>
+      <div class="bars" id="carcChart" role="list" aria-label="Denied charges by CARC code"></div>
+    </div>
+  </div>
+      <details>
+        <summary>Show every denial CARC code as a table</summary>
+        <div class="scroll">
+          <table id="carcTable" class="stack">
+            <thead><tr><th>CARC</th><th>Plain label (this project's summary)</th><th>Category</th><th>Denials</th><th>Denied charges</th><th>Expected payment on those claims</th><th>Share of denied charges</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="tools"><button type="button" id="copyCarc">Copy table as CSV</button><span class="status" id="copyCarcS" aria-live="polite"></span></div>
+      </details>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="catHead">
+  <div class="wrap">
+    <h2 id="catHead">Denial categories</h2>
+    <p class="sub">Each CARC code rolls up to one category. Patient-share codes (CARC 1, 2, 3) and the contractual write-down (CARC 45) are not denials and are left out. Duplicate denials (CARC 18) repeat a claim that was already sent, so their charges are not extra lost revenue.</p>
+    <div class="grid2">
+      <div class="panel">
+        <div class="scroll">
+          <table id="catTable" class="stack">
+            <thead><tr><th>Category</th><th>Denials</th><th>Share of denials</th><th>Denied charges</th><th>Share of charges</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="tools"><button type="button" id="copyCat">Copy table as CSV</button><span class="status" id="copyCatS" aria-live="polite"></span></div>
+      </div>
+      <div class="panel">
+        <h3>Initial denial rate by month of service</h3>
+        <p class="note" style="margin-top:0">Denials on first response divided by original claims that have a first response. The last months are not yet mature: some of their duplicates and long-held claims had not been sent or answered by the as-of date, so their rates read low.</p>
+        <div id="trend"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="formHead">
+  <div class="wrap">
+    <h2 id="formHead">UB-04 and CMS-1500 claims side by side</h2>
+    <p class="sub">Institutional services (emergency, radiology, laboratory, oncology) bill on the UB-04 (837I) with revenue codes and a type of bill; professional services (primary care, cardiology, orthopedics, behavioral health) bill on the CMS-1500 (837P). This comparison follows the payer, service line and quarter filters and ignores the claim form filter.</p>
+    <div class="formcards" id="formCards"></div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="panel">
+        <h3>Code sets in the data</h3>
+        <p class="note" style="margin-top:0">All claims, not filtered.</p>
+        <ul class="codes" id="codeSets"></ul>
+      </div>
+      <div class="panel">
+        <h3>Procedure codes with the most denied charges</h3>
+        <p class="note" style="margin-top:0">All claims, not filtered. Labels are this project's plain summaries, not AMA descriptors.</p>
+        <div class="scroll">
+          <table id="procTable" class="stack">
+            <thead><tr><th>Code</th><th>Code set</th><th>Denials</th><th>Denial rate</th><th>Denied charges</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="scoreHead">
+  <div class="wrap">
+    <h2 id="scoreHead">Payer performance scorecard</h2>
+    <p class="sub">One row per payer, checked against targets you set. The defaults are illustrative targets, not MGMA or any published benchmark; edit them to your own. The scorecard follows the claim form, service line and quarter filters (AR days ignores the quarter filter because it is a snapshot at the as-of date). The payer filter highlights a row.</p>
+    <div class="targets" id="targets" role="group" aria-label="Targets"></div>
+    <div class="panel">
+      <div class="scroll">
+        <table id="scoreTable" class="stack">
+          <thead><tr><th>Payer</th><th>AR days</th><th>Initial denial rate</th><th>Clean claim rate</th><th>NCR</th><th>First-pass resolution</th><th>Avg days to pay</th><th>Targets met</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="tools"><button type="button" id="copyScore">Copy scorecard as CSV</button><span class="status" id="copyScoreS" aria-live="polite"></span></div>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="panel">
+        <h3>What counts as open AR</h3>
+        <p class="note" style="margin-top:0">All claims at the as-of date <span data-meta="as_of"></span>, not filtered. One row per service (an original claim followed through any corrected claim; duplicate submissions left out).</p>
+        <div class="scroll">
+          <table id="arTable" class="stack">
+            <thead><tr><th>Status at as-of date</th><th>Services</th><th>Charges</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>How AR days is calculated here</h3>
+        <p>AR days = open insurance AR ÷ average daily gross charges.</p>
+        <p class="note">Open insurance AR is the billed charge of every service that is still open at <span data-meta="as_of"></span>: submitted with no payer response yet, a corrected claim waiting for a response, a payment the payer took back (status 22) and has not reprocessed, or a denial less than <span data-meta="rework_window_days"></span> days old with no corrected claim yet. A denial older than that with no corrected claim is treated as closed (written off) in this demo. Average daily charges use the last <span data-meta="ar_window_days"></span> days of service in the data (<span data-meta="ar_window_start"></span> to <span data-meta="ar_window_end"></span>), because no services fall after <span data-meta="ar_window_end"></span>. Patient balances are not included.</p>
+        <p class="note">AR days is low in this demo partly because services stop at the end of the period, so no new charges enter AR in the month before the snapshot.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="heatHead">
+  <div class="wrap">
+    <h2 id="heatHead">Initial denial rate by payer and month</h2>
+    <p class="sub">Each cell is one payer's initial denial rate for one month of service. Follows the claim form and service line filters; months outside the selected quarter are dimmed; the selected payer's row is marked.</p>
+    <div class="scroll panel"><table class="heat" id="heatTable"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="projHead">
+  <div class="wrap">
+    <h2 id="projHead">Denial-reduction projection</h2>
+    <p class="sub">A calculator, not a forecast. For each category, set the share of today's initial denials you think a targeted fix would prevent. The page recomputes the initial denial rate with those denials removed. Prevented duplicates come out of both the denials and the claims with a response, since a duplicate that is never sent is not a claim. The defaults are assumptions written down in the write-up; change them. Follows all filters.</p>
+    <div class="results" id="projResults"></div>
+    <div class="panel">
+      <div class="scroll">
+        <table id="projTable" class="stack">
+          <thead><tr><th>Category</th><th>Initial denials</th><th>Denied charges</th><th>Share preventable with the fix</th><th>Denials prevented</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="tools"><button type="button" id="projReset">Reset to default assumptions</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="rpaHead">
+  <div class="wrap">
+    <h2 id="rpaHead">Billing automation (RPA) simulation</h2>
+    <p class="sub">A task-time model of manual billing work. Hours per month = claims per month × share of claims needing the task × minutes per task ÷ 60. Shares marked "from data" are measured on the claims in the current filter; the others, the minutes and the automatable shares are assumptions you can edit. A bot is assumed to remove that share of the task's minutes; the rest stays manual. Follows all filters.</p>
+    <div class="results" id="rpaResults"></div>
+    <div class="panel">
+      <div class="scroll">
+        <table id="rpaTable" class="stack">
+          <thead><tr><th>Task</th><th>Share of claims needing it</th><th>Minutes per task</th><th>Share of task time automated</th><th>Hours per month before</th><th>Hours per month after</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="tools"><button type="button" id="rpaReset">Reset to default assumptions</button></div>
+    </div>
+    <div class="panel" style="margin-top:18px">
+      <h3>Effect of an automated eligibility check on clean claims</h3>
+      <p class="note" style="margin-top:0">Assumption: an eligibility bot at registration catches part of the registration-type scrubber rejects (invalid subscriber ID, date of birth mismatch) before the claim goes out, and part of the eligibility denials (CARC 27, 31, 109). Clean claim rate here is the scrubber first-pass rate, so only the rejects move it; the denials move the initial denial rate.</p>
+      <div class="grid2">
+        <label class="f" for="catchReg">Share of registration rejects caught
+          <span class="slider"><input type="range" id="catchReg" min="0" max="100" step="5"><output id="catchRegO" for="catchReg"></output></span></label>
+        <label class="f" for="catchElig">Share of eligibility denials caught
+          <span class="slider"><input type="range" id="catchElig" min="0" max="100" step="5"><output id="catchEligO" for="catchElig"></output></span></label>
+      </div>
+      <div class="results" id="catchResults"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="roadHead">
+  <div class="wrap">
+    <h2 id="roadHead">RCM improvement roadmap</h2>
+    <p class="sub">Six recommendations, each tied to a number from the data (all claims, not filtered): what to do, who owns it, and the measure to watch.</p>
+    <div class="cards" id="roadmap"></div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="defHead">
+  <div class="wrap">
+    <h2 id="defHead">KPI definitions, exactly as computed</h2>
+    <dl class="defs">
+      <dt>Original claim</dt><dd>A claim submission with frequency code 1. Corrected (replacement) claims carry frequency code 7 and are not counted in first-pass KPIs. Duplicate submissions are frequency code 1 and do count.</dd>
+      <dt>Initial denial rate</dt><dd>Original claims whose first remit (earliest remit date) is status 4, divided by original claims that have a first remit. The dollar version uses billed charges.</dd>
+      <dt>Denied charges by CARC</dt><dd>Billed charges on original claims denied on first remit, grouped by the denial CARC from the 835 CAS segment (CARC 1, 2, 3 and 45 excluded).</dd>
+      <dt>Clean claim rate</dt><dd>Original claims accepted by the scrubber on first pass, divided by original claims submitted.</dd>
+      <dt>First-pass resolution rate</dt><dd>Original claims paid (status 1) on first remit, divided by original claims with a first remit.</dd>
+      <dt>Net collection rate, insurance view</dt><dd>(Insurance paid + patient share assigned under the contract: deductible, coinsurance, copay, CARC 1, 2, 3) divided by expected allowed, on resolved services only (paid, or denied and closed). Payments on corrected claims count toward the original service; reversals net out. A real NCR uses actual patient collections; this data has none, so this view assumes the patient share is collected.</dd>
+      <dt>AR days</dt><dd>Open insurance AR at the as-of date divided by average daily gross charges over the last <span data-meta="ar_window_days"></span> days of service. See the AR panel above for what counts as open.</dd>
+      <dt>Charge lag</dt><dd>Charge entry date minus date of service, averaged over original claims (duplicates excluded). Mean <span id="lagMean"></span> days, median <span id="lagMedian"></span> days for the current filter (median is all claims).</dd>
+      <dt>Average days to pay</dt><dd>First remit date minus submit date, for original claims paid on first remit.</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="band" aria-labelledby="builtHead">
+  <div class="wrap">
+    <h2 id="builtHead" style="color:var(--ink)">How this was built</h2>
+    <ol class="steps">
+      <li>Data: a seeded Python generator writes synthetic 837-style claims and 835-style remits (CLP and CAS records) for six made-up payers. Denial rates, rework rates and payment timing in the generator are assumptions.</li>
+      <li>SQL: seven SQLite scripts load the CSVs, build typed staging tables, a claim fact table (first and final adjudication, denial CARC from CAS), a service-level table for NCR and AR, a pre-aggregated cube, KPI tables and reconciliation checks.</li>
+      <li>Model: KPIs are computed once from the cube's counts and sums. The same model maps to Power BI as fact and dimension tables with DAX measures (see sql/README.md in the repo).</li>
+      <li>Page: a build script embeds the cube as JSON; this page sums it for the filters you choose and recomputes every figure. No figure is typed into the page.</li>
+    </ol>
+    <details>
+      <summary>Show the KPI SQL</summary>
+      <pre><code id="kpiSql"></code></pre>
+      <div class="tools"><button type="button" id="copySql">Copy SQL</button><span class="status" id="copySqlS" aria-live="polite"></span></div>
+    </details>
+    <p style="margin-top:20px">All claim, payment and patient data on this page is synthetic. Payer and provider names are made up. Code numbers come from public code sets; their labels are this project's own plain summaries.</p>
+  </div>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+
+<script type="application/json" id="dashData">{"meta":{"as_of":"2024-07-31","ar_window_days":90,"ar_window_start":"2024-04-02","ar_window_end":"2024-06-30","rework_window_days":45,"status_inquiry_days":30,"first_month":"2023-07","last_month":"2024-06"},"dims":{"payers":[{"id":"CHB","name":"Commercial HMO B","type":"Commercial"},{"id":"CPA","name":"Commercial PPO A","type":"Commercial"},{"id":"CPC","name":"Commercial PPO C","type":"Commercial"},{"id":"MAA","name":"Medicare Advantage Plan A","type":"Medicare Advantage"},{"id":"MCD","name":"State Medicaid","type":"Medicaid"},{"id":"MCR","name":"Medicare FFS","type":"Medicare"}],"forms":[{"id":"837I","label":"UB-04","long":"UB-04 (837I, institutional)"},{"id":"837P","label":"CMS-1500","long":"CMS-1500 (837P, professional)"}],"service_lines":[{"name":"Behavioral Health","form":"837P"},{"name":"Cardiology","form":"837P"},{"name":"Orthopedics","form":"837P"},{"name":"Primary Care","form":"837P"},{"name":"Emergency","form":"837I"},{"name":"Laboratory","form":"837I"},{"name":"Oncology","form":"837I"},{"name":"Radiology","form":"837I"}],"months":["2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06"]},"carcs":[{"carc":"4","label":"Procedure code and modifier don't match","category":"Coding","grp":"CO"},{"carc":"11","label":"Diagnosis doesn't support the procedure","category":"Coding","grp":"CO"},{"carc":"16","label":"Missing information or billing error","category":"Missing information","grp":"CO"},{"carc":"18","label":"Exact duplicate of a claim already processed","category":"Duplicate","grp":"OA"},{"carc":"27","label":"Service after coverage ended","category":"Eligibility","grp":"PR"},{"carc":"29","label":"Filed after the payer's time limit","category":"Untimely filing","grp":"CO"},{"carc":"31","label":"Patient not identified as the payer's member","category":"Eligibility","grp":"CO"},{"carc":"50","label":"Payer judged the service not medically necessary","category":"Medical necessity","grp":"CO"},{"carc":"97","label":"Paid as part of another service (bundled)","category":"Bundling","grp":"CO"},{"carc":"109","label":"Billed to the wrong payer","category":"Eligibility","grp":"CO"},{"carc":"197","label":"Prior authorization or precertification missing","category":"Authorization","grp":"CO"}],"categories":["Authorization","Eligibility","Coding","Duplicate","Untimely filing","Medical necessity","Missing information","Bundling"],"cube_cols":["n_all_claims","n_orig","n_corrected","n_dup","chg_orig","n_clean","n_reject","n_reg_reject","n_first_remit","chg_first_remit","n_first_denied","amt_first_denied","exp_first_denied","n_first_paid","dtp_sum","lag_sum","lag_n","n_status_inq","n_enc","n_resolved","ncr_num","ncr_den","n_open","open_ar","chg_window","n_closed_denied","exp_closed_denied"],"cube":[[0,0,4,0,21,19,2,0,47076.93,17,2,1,19,47076.93,3,5814.45,2576.85,16,496,20,19,7,19,19,21331.45,22323.1,0,0,0,1,991.65],[0,0,4,1,15,14,1,0,29417.66,13,1,0,14,29417.66,2,3445.96,1585.46,12,323,30,14,5,14,14,13674.44,14318.48,0,0,0,1,644.04],[0,0,4,2,21,19,2,0,37848.97,18,1,0,19,37848.97,4,7635.69,3544.25,15,330,67,19,4,19,19,16881.75,18135.96,0,0,0,2,1254.21],[0,0,4,3,19,18,1,0,33344.91,16,2,2,18,33344.91,1,1236.25,607.91,17,542,46,18,6,18,18,16116.03,16116.03,0,0,0,0,0],[0,0,4,4,13,13,0,0,28668.64,12,1,0,13,28668.64,1,1106.33,568.48,12,362,23,13,2,13,13,13756.01,14324.49,0,0,0,1,568.48],[0,0,4,5,22,22,0,1,49878.98,21,1,0,21,46629.23,4,8608.61,4143.19,17,412,73,21,8,21,20,18418.0,21545.77,1,3249.75,0,3,3127.77],[0,0,4,6,22,20,2,1,42923.05,20,0,0,20,42923.05,4,7389.14,3746.77,16,383,30,19,2,19,19,19835.98,20443.03,0,0,0,1,607.05],[0,0,4,7,16,12,4,1,21502.27,12,0,0,11,20109.4,5,8174.77,4011.27,6,123,17,11,3,11,10,7608.45,8587.73,1,1392.87,0,1,979.28],[0,0,4,8,14,13,1,0,28899.51,11,2,1,13,28899.51,1,1133.65,543.31,12,421,4,13,4,13,13,13953.25,13953.25,0,0,0,0,0],[0,0,4,9,15,14,1,0,31651.49,14,0,0,14,31651.49,1,1868.97,926.18,13,411,7,14,5,14,13,14085.09,14085.09,1,1868.97,31651.49,0,0],[0,0,4,10,19,16,3,0,41636.22,15,1,0,16,41636.22,4,10893.14,5199.67,12,317,28,16,5,16,14,15235.32,17592.38,2,5975.48,41636.22,2,2357.06],[0,0,4,11,15,15,0,0,26324.19,14,1,1,15,26324.19,0,0,0,15,370,20,15,2,15,15,12442.35,12442.35,0,0,26324.19,0,0],[0,0,5,0,18,18,0,1,1710.86,18,0,0,18,1710.86,2,175.61,84.35,16,447,7,17,5,17,17,713.18,749.43,0,0,0,1,36.25],[0,0,5,1,18,18,0,0,1606.42,18,0,0,18,1606.42,1,72.19,35.78,17,419,44,18,3,18,18,743.91,779.69,0,0,0,1,35.78],[0,0,5,2,9,9,0,0,831.28,9,0,0,9,831.28,1,79.99,38.32,8,229,2,9,4,9,9,360.33,398.65,0,0,0,1,38.32],[0,0,5,3,31,29,2,0,2643.61,27,2,1,29,2643.61,3,308.59,152.55,26,675,81,29,9,29,29,1238.2,1279.44,0,0,0,1,41.24],[0,0,5,4,12,11,1,0,1003.02,11,0,0,11,1003.02,1,108.23,53.92,10,377,7,11,5,11,11,488.58,488.58,0,0,0,0,0],[0,0,5,5,20,19,1,1,1722.84,18,1,0,18,1646.31,4,367.56,181.78,14,439,88,18,7,18,17,618.51,759.06,1,76.53,0,3,140.55],[0,0,5,6,19,18,1,1,1700.54,18,0,0,17,1596.28,2,188.2,91.77,15,372,32,17,3,17,16,682.78,731.53,1,104.26,0,1,48.75],[0,0,5,7,17,15,2,0,1428.9,15,0,0,15,1428.9,2,190.32,93.55,13,305,11,15,3,15,15,684.17,684.17,0,0,0,0,0],[0,0,5,8,23,22,1,3,2098.13,19,3,0,22,2098.13,5,454.18,226.89,17,439,7,19,4,19,19,843.2,898.2,0,0,0,1,55.0],[0,0,5,9,21,21,0,2,1902.25,19,2,0,21,1902.25,4,344.37,164.52,17,446,47,19,6,19,19,757.07,836.99,0,0,1626.82,2,79.92],[0,0,5,10,18,18,0,0,1574.04,17,1,0,18,1574.04,0,0,0,18,552,8,18,8,18,18,762.34,762.34,0,0,1574.04,0,0],[0,0,5,11,10,10,0,0,848.09,9,1,1,10,848.09,1,66.69,29.37,9,255,9,10,2,10,9,372.94,372.94,1,66.69,848.09,0,0],[0,0,6,0,12,10,2,0,103684.81,10,0,0,10,103684.81,4,56573.45,27148.97,6,118,30,10,3,10,10,22679.4,49828.37,0,0,0,4,27148.97],[0,0,6,1,11,11,0,0,131788.17,10,1,1,11,131788.17,0,0,0,11,253,18,11,1,11,11,61805.56,61805.56,0,0,0,0,0],[0,0,6,2,7,7,0,0,28317.79,7,0,0,7,28317.79,0,0,0,7,159,18,7,2,7,7,13141.51,13141.51,0,0,0,0,0],[0,0,6,3,11,10,1,0,58033.29,10,0,0,10,58033.29,1,11337.73,5816.36,9,178,27,10,2,10,10,22266.03,28082.39,0,0,0,1,5816.36],[0,0,6,4,18,15,3,0,150885.42,14,1,0,15,150885.42,4,58326.84,29516.3,11,395,64,15,9,15,15,45645.45,74210.23,0,0,0,3,28564.78],[0,0,6,5,11,11,0,1,62123.77,10,1,0,11,62123.77,2,40701.76,20047.5,9,255,39,10,3,10,10,10204.96,20228.71,0,0,0,1,10023.75],[0,0,6,6,16,14,2,0,213716.21,14,0,0,14,213716.21,3,105123.54,51361.26,11,244,24,14,1,14,14,102243.81,102886.91,0,0,0,1,643.1],[0,0,6,7,16,14,2,1,83613.72,14,0,0,14,83613.72,5,28000.97,13508.44,9,250,48,13,5,13,12,38137.48,39717.89,1,759.15,0,2,1580.41],[0,0,6,8,16,14,2,0,112923.21,14,0,0,14,112923.21,2,18422.64,8814.83,12,281,45,14,3,14,14,46431.54,54849.25,0,0,0,1,8417.71],[0,0,6,9,8,8,0,0,54657.78,7,1,1,8,54657.78,1,1568.77,824.74,7,204,49,8,3,8,8,26217.86,27042.6,0,0,53089.01,1,824.74],[0,0,6,10,16,15,1,0,54486.8,14,1,1,15,54486.8,1,11239.83,5240.93,14,337,22,15,3,15,14,20274.23,20274.23,1,11239.83,54486.8,0,0],[0,0,6,11,15,13,2,0,121359.56,13,0,0,12,119728.76,3,46070.4,21558.54,9,205,29,13,3,13,10,36023.61,36023.61,3,46849.45,121359.56,0,0],[0,0,7,0,19,18,1,0,62076.9,17,1,1,18,62076.9,2,10447.92,5127.47,16,381,40,18,5,18,18,27136.05,30109.85,0,0,0,1,2796.48],[0,0,7,1,20,19,1,0,59655.2,17,2,0,19,59655.2,2,4113.19,2096.52,17,576,28,19,6,19,19,28286.28,28562.65,0,0,0,1,152.3],[0,0,7,2,17,16,1,1,61532.96,15,1,0,16,61532.96,3,12577.05,5927.29,13,306,12,15,5,15,15,25592.14,27356.22,0,0,0,1,1764.08],[0,0,7,3,24,21,3,1,61950.62,20,1,0,21,61950.62,5,15172.09,7370.67,16,473,40,20,7,20,20,26545.2,29471.41,0,0,0,2,2926.21],[0,0,7,4,15,14,1,0,53686.46,13,1,0,14,53686.46,3,13004.52,6342.64,11,298,9,14,5,14,14,21311.08,25442.19,0,0,0,2,4131.11],[0,0,7,5,20,16,4,0,47629.19,16,0,0,16,47629.19,5,17087.96,8307.2,11,260,13,16,2,16,15,22791.73,22791.73,1,263.53,0,0,0],[0,0,7,6,22,21,1,1,64947.41,19,2,2,21,64947.41,5,17433.91,8694.4,16,381,29,20,4,20,19,25392.59,28097.47,1,4190.66,0,2,2599.68],[0,0,7,7,20,19,1,0,67900.23,19,0,0,19,67900.23,2,8796.07,4450.03,17,493,34,19,4,19,19,29467.08,32199.76,0,0,0,1,2732.68],[0,0,7,8,21,19,2,0,64296.08,19,0,0,18,59643.06,3,14090.28,6427.98,15,437,34,19,6,19,18,23966.03,27446.18,1,4653.02,0,2,3480.15],[0,0,7,9,12,11,1,0,31126.6,10,1,1,10,30776.27,1,3989.59,1872.47,9,258,10,11,3,11,10,12810.86,14683.33,1,350.33,31126.6,1,1872.47],[0,0,7,10,22,20,2,0,81884.2,19,1,1,20,81884.2,2,10618.08,4911.39,18,448,54,20,4,20,19,36144.87,36144.87,1,6094.21,81884.2,0,0],[0,0,7,11,12,12,0,0,35067.8,11,1,0,12,35067.8,0,0,0,12,252,16,12,3,12,12,17240.78,17240.78,0,0,35067.8,0,0],[0,1,0,0,10,8,2,0,2892.68,7,1,0,8,2892.68,2,510.6,245.39,6,159,8,8,2,8,8,1234.37,1366.97,0,0,0,1,132.6],[0,1,0,1,13,11,2,0,3153.07,10,1,0,11,3153.07,3,791.37,371.85,8,208,11,11,4,11,11,1405.56,1507.22,0,0,0,1,101.66],[0,1,0,2,14,14,0,1,5047.13,14,0,0,14,5047.13,1,497.3,254.5,13,334,52,13,3,13,13,2194.47,2194.47,0,0,0,0,0],[0,1,0,3,15,13,2,0,3844.13,12,1,1,13,3844.13,4,1358.63,661.04,9,253,46,13,4,13,13,1365.23,1834.11,0,0,0,3,468.88],[0,1,0,4,15,12,3,1,4298.8,12,0,0,12,4298.8,4,1226.07,563.04,8,145,41,11,0,11,11,1738.75,1841.99,0,0,0,1,103.24],[0,1,0,5,6,6,0,0,2214.23,6,0,0,6,2214.23,1,389.15,188.03,5,105,4,6,1,6,5,845.99,845.99,1,389.15,0,0,0],[0,1,0,6,2,2,0,0,728.91,2,0,0,2,728.91,0,0,0,2,76,4,2,1,2,2,333.54,333.54,0,0,0,0,0],[0,1,0,7,4,4,0,0,1200.05,4,0,0,4,1200.05,0,0,0,4,134,8,4,3,4,4,575.95,575.95,0,0,0,0,0],[0,1,0,8,7,7,0,0,2300.88,7,0,0,7,2300.88,0,0,0,7,163,7,7,2,7,7,1089.45,1089.45,0,0,0,0,0],[0,1,0,9,11,11,0,0,3641.05,11,0,0,11,3641.05,0,0,0,11,233,23,11,0,11,11,1715.5,1726.36,0,0,3641.05,0,0],[0,1,0,10,14,14,0,1,4790.23,14,0,0,14,4790.23,1,396.55,185.63,13,363,69,13,6,13,13,2122.16,2122.16,0,0,4393.68,0,0],[0,1,0,11,9,9,0,0,2859.73,9,0,0,8,2454.7,1,362.43,165.58,7,194,57,9,3,9,7,1005.66,1005.66,2,767.46,2859.73,0,0],[0,1,1,0,12,10,2,1,8929.91,9,1,0,10,8929.91,3,2214.1,1156.42,7,158,10,9,2,9,9,4109.19,4195.4,0,0,0,1,86.21],[0,1,1,1,15,12,3,0,11912.84,12,0,0,12,11912.84,6,6911.03,3341.66,6,124,20,12,2,12,12,3574.48,5701.93,0,0,0,3,2127.45],[0,1,1,2,24,22,2,2,11393.11,21,1,0,22,11393.11,6,4875.23,2434.86,16,344,21,20,5,20,20,4602.37,5401.71,0,0,0,2,799.34],[0,1,1,3,21,20,1,1,10755.28,20,0,0,20,10755.28,4,878.85,420.12,16,430,20,19,6,19,19,4973.22,5133.54,0,0,0,2,160.32],[0,1,1,4,19,14,5,0,9742.55,14,0,0,14,9742.55,5,4935.8,2334.94,9,404,35,14,7,14,14,4632.72,4632.72,0,0,0,0,0],[0,1,1,5,10,8,2,0,4262.73,8,0,0,8,4262.73,2,1390.82,640.31,6,129,6,8,2,8,8,2026.84,2026.84,0,0,0,0,0],[0,1,1,6,12,11,1,1,9599.71,10,1,0,11,9599.71,3,2336.12,1184.6,8,256,13,10,4,10,9,3732.25,3732.25,1,405.46,0,0,0],[0,1,1,7,13,13,0,0,6144.53,12,1,1,12,5755.73,0,0,0,12,307,15,13,4,13,12,2805.09,2805.09,1,388.8,0,0,0],[0,1,1,8,18,18,0,0,11072.17,18,0,0,18,11072.17,0,0,0,18,593,60,18,6,18,18,5315.03,5315.03,0,0,0,0,0],[0,1,1,9,13,13,0,0,6270.24,13,0,0,13,6270.24,0,0,0,13,344,18,13,4,13,13,3007.16,3007.16,0,0,6270.24,0,0],[0,1,1,10,15,15,0,0,9196.38,13,2,1,15,9196.38,0,0,0,15,427,46,15,6,15,15,4372.79,4372.79,0,0,9196.38,0,0],[0,1,1,11,12,12,0,0,7775.41,10,2,0,12,7775.41,0,0,0,12,243,16,12,1,12,12,3790.54,3790.54,0,0,7775.41,0,0],[0,1,2,0,13,10,3,1,28981.97,10,0,0,10,28981.97,4,14220.9,6265.1,6,203,12,9,7,9,9,10161.12,10555.18,0,0,0,2,394.06],[0,1,2,1,21,19,2,2,18499.93,18,1,0,19,18499.93,5,13411.66,6531.16,14,336,26,17,4,17,17,2631.62,8633.54,0,0,0,2,6001.92],[0,1,2,2,17,15,2,1,29876.29,15,0,0,15,29876.29,3,7336.83,3532.15,12,355,12,14,3,14,14,14556.01,14556.01,0,0,0,0,0],[0,1,2,3,14,12,2,0,30310.77,12,0,0,12,30310.77,2,8644.6,4176.5,10,241,27,12,2,12,12,14453.87,14453.87,0,0,0,0,0],[0,1,2,4,16,15,1,0,20126.65,14,1,1,15,20126.65,2,8611.14,4071.76,13,286,27,15,4,15,15,5469.45,9341.77,0,0,0,1,3872.32],[0,1,2,5,16,13,3,0,37643.87,12,1,0,13,37643.87,3,7255.91,3721.31,10,250,50,13,3,13,13,18796.63,18796.63,0,0,0,0,0],[0,1,2,6,14,13,1,1,44633.65,13,0,0,13,44633.65,3,7835.09,3835.28,10,264,39,12,3,12,12,17793.81,21285.43,0,0,0,1,3480.96],[0,1,2,7,20,18,2,0,47632.61,16,2,1,18,47632.61,3,7051.58,3231.4,15,384,33,18,6,18,17,22989.09,22989.09,1,342.77,0,0,0],[0,1,2,8,19,17,2,0,71204.56,17,0,0,17,71204.56,4,23146.37,11090.53,13,391,53,17,8,17,17,29560.02,33713.51,0,0,0,2,4153.49],[0,1,2,9,15,13,2,0,44516.34,12,1,0,13,44516.34,2,7375.78,3360.86,11,291,8,13,5,13,13,21803.15,21803.15,0,0,44516.34,0,0],[0,1,2,10,19,18,1,1,33388.48,17,1,0,17,33073.08,2,726.64,361.32,15,369,17,17,3,17,15,15147.2,15147.2,2,607.04,32953.48,0,0],[0,1,2,11,11,11,0,0,22107.91,11,0,0,11,22107.91,1,400.95,208.41,10,253,16,11,2,11,10,10601.69,10601.69,1,400.95,22107.91,0,0],[0,1,3,0,31,30,1,1,7466.3,30,0,0,30,7466.3,3,684.55,329.71,27,769,33,29,7,29,29,3260.43,3499.09,0,0,0,2,238.66],[0,1,3,1,23,20,3,0,5011.0,19,1,0,20,5011.0,3,939.33,443.54,17,464,18,20,8,20,20,2143.2,2427.1,0,0,0,2,283.9],[0,1,3,2,34,32,2,0,8306.75,30,2,1,32,8306.75,4,834.77,404.7,28,746,68,32,13,32,31,3640.43,3867.66,1,187.49,0,2,226.81],[0,1,3,3,30,30,0,2,7576.68,28,2,1,30,7576.68,5,1197.87,555.56,25,593,29,28,7,28,28,3059.6,3383.74,0,0,0,3,324.14],[0,1,3,4,40,36,4,1,9268.29,33,3,2,36,9268.29,6,1550.7,770.58,30,782,28,35,9,35,34,4214.02,4225.17,1,213.06,0,0,0],[0,1,3,5,21,20,1,0,5099.12,20,0,0,20,5099.12,1,349.01,174.21,19,600,37,20,6,20,20,2459.11,2459.11,0,0,0,0,0],[0,1,3,6,29,27,2,0,7155.21,27,0,0,27,7155.21,3,715.28,350.13,24,706,47,27,6,27,27,3346.21,3442.56,0,0,0,1,96.35],[0,1,3,7,22,21,1,0,5203.78,21,0,0,21,5203.78,1,204.3,101.71,20,661,28,21,6,21,21,2504.63,2510.57,0,0,0,0,0],[0,1,3,8,43,42,1,1,11128.85,42,0,0,41,10799.28,2,507.42,265.18,39,1183,104,41,15,41,40,4986.19,5138.58,1,329.57,0,1,152.39],[0,1,3,9,35,33,2,0,8051.07,30,3,0,33,8051.07,2,478.13,218.2,31,690,37,33,8,33,33,3844.98,3844.98,0,0,8051.07,0,0],[0,1,3,10,33,31,2,2,7265.22,30,1,1,29,6853.69,5,1176.56,580.04,24,657,32,29,14,29,24,2730.93,2730.93,5,1207.95,6885.08,0,0],[0,1,3,11,34,32,2,0,8204.89,28,4,2,30,7535.5,2,375.08,174.36,28,739,22,32,11,32,28,3376.55,3376.55,4,1044.47,8204.89,0,0],[1,0,4,0,20,19,1,1,38065.17,19,0,0,19,38065.17,3,4530.3,2612.26,16,313,20,18,2,18,18,19175.7,20136.08,0,0,0,1,960.38],[1,0,4,1,26,23,3,0,44914.95,20,3,1,23,44914.95,3,6658.65,3626.44,20,423,66,23,2,23,23,24261.87,24261.87,0,0,0,0,0],[1,0,4,2,26,24,2,0,53264.76,23,1,1,24,53264.76,2,5155.82,2895.87,22,442,32,24,2,24,24,27952.55,29649.68,0,0,0,1,1697.13],[1,0,4,3,21,20,1,1,38708.86,19,1,0,20,38708.86,3,4772.56,2813.43,17,328,28,19,1,19,19,20188.56,20996.11,0,0,0,1,807.55],[1,0,4,4,28,25,3,0,52344.15,24,1,0,25,52344.15,3,6018.73,3422.47,22,474,57,25,4,25,25,27313.88,28456.76,0,0,0,1,1029.82],[1,0,4,5,25,24,1,0,52988.68,23,1,1,24,52988.68,1,1231.45,650.59,23,498,28,24,5,24,24,29830.7,29830.7,0,0,0,0,0],[1,0,4,6,21,19,2,0,44390.87,19,0,0,19,44390.87,3,5452.35,2931.78,16,348,44,19,3,19,19,23372.13,24711.08,0,0,0,2,1338.95],[1,0,4,7,26,23,3,0,53654.67,23,0,0,23,53654.67,4,10620.07,6093.12,19,392,31,23,4,23,23,29084.62,29818.21,0,0,0,1,733.59],[1,0,4,8,18,18,0,1,36923.52,18,0,0,18,36923.52,2,3292.77,1730.99,16,379,38,17,2,17,17,18373.55,18786.27,0,0,0,1,412.72],[1,0,4,9,24,24,0,0,53882.6,19,5,3,24,53882.6,0,0,0,24,477,33,24,2,24,24,30062.34,30139.73,0,0,47322.81,0,0],[1,0,4,10,18,18,0,0,45417.04,18,0,0,17,43068.12,2,4626.72,2585.33,15,352,34,18,6,18,16,20578.16,21389.32,2,5771.81,45417.04,1,672.84],[1,0,4,11,18,18,0,0,43626.42,18,0,0,14,33442.98,0,0,0,14,292,40,18,5,18,14,18388.59,18388.59,4,10183.44,43626.42,0,0],[1,0,5,0,35,31,4,1,2886.32,27,4,3,31,2886.32,5,441.68,238.15,26,600,47,30,3,30,30,1451.13,1547.76,0,0,0,2,96.63],[1,0,5,1,26,23,3,0,2262.08,22,1,0,23,2262.08,6,593.32,322.0,17,376,54,23,3,23,23,1035.3,1257.54,0,0,0,4,222.24],[1,0,5,2,31,31,0,2,2942.61,28,3,1,31,2942.61,5,477.08,260.37,26,573,32,29,6,29,29,1378.11,1541.07,0,0,0,3,162.96],[1,0,5,3,21,19,2,0,1781.21,17,2,2,19,1781.21,3,293.2,167.14,16,315,9,19,0,19,19,931.76,986.92,0,0,0,1,55.16],[1,0,5,4,19,18,1,0,1581.69,17,1,1,18,1581.69,1,92.17,51.04,17,429,8,18,4,18,18,876.99,876.99,0,0,0,0,0],[1,0,5,5,30,28,2,1,2578.75,24,4,1,28,2578.75,3,357.03,186.72,25,469,50,27,3,27,27,1337.21,1337.21,0,0,0,0,0],[1,0,5,6,30,28,2,0,2546.35,26,2,1,28,2546.35,2,176.4,95.12,26,423,21,28,1,28,28,1401.82,1401.82,0,0,0,0,0],[1,0,5,7,27,26,1,1,2340.81,26,0,0,26,2340.81,3,234.35,127.2,23,598,42,25,3,25,25,1172.22,1256.06,0,0,0,2,81.0],[1,0,5,8,25,23,2,0,2113.95,21,2,2,23,2113.95,2,188.13,98.72,21,573,36,23,5,23,23,1148.11,1148.11,0,0,0,0,0],[1,0,5,9,31,30,1,0,3127.07,30,0,0,30,3127.07,2,194.46,107.36,28,609,21,30,3,30,30,1682.11,1722.36,0,0,2785.57,1,40.25],[1,0,5,10,17,16,1,0,1472.6,16,0,0,16,1472.6,1,86.68,47.46,15,296,6,16,2,16,15,767.08,767.08,1,86.68,1472.6,0,0],[1,0,5,11,24,24,0,1,2223.31,24,0,0,22,2073.32,0,0,0,22,445,53,23,2,23,22,1141.94,1141.94,1,72.0,2145.32,0,0],[1,0,6,0,14,13,1,0,143743.36,11,2,0,13,143743.36,2,22215.91,12172.83,11,254,20,13,2,13,13,64119.54,76292.37,0,0,0,2,12172.83],[1,0,6,1,14,13,1,1,70425.41,12,1,0,13,70425.41,2,1522.6,848.54,11,269,30,12,2,12,12,39336.74,39336.74,0,0,0,0,0],[1,0,6,2,19,17,2,0,123927.57,16,1,0,17,123927.57,3,15376.07,8551.19,14,278,36,17,3,17,17,63870.18,71288.19,0,0,0,1,7418.01],[1,0,6,3,11,11,0,0,88210.32,11,0,0,11,88210.32,0,0,0,11,201,21,11,1,11,11,49473.04,49473.04,0,0,0,0,0],[1,0,6,4,12,11,1,0,102728.22,10,1,0,11,102728.22,1,23058.1,13133.51,10,198,54,11,0,11,10,46157.64,46157.64,1,23058.1,0,0,0],[1,0,6,5,20,18,2,0,52962.17,18,0,0,18,52962.17,2,2504.38,1386.92,16,404,32,18,4,18,18,29816.08,29816.08,0,0,0,0,0],[1,0,6,6,10,10,0,1,64430.27,10,0,0,10,64430.27,2,24136.95,13205.12,8,173,28,9,0,9,9,22886.37,35271.32,0,0,0,1,12384.95],[1,0,6,7,11,11,0,2,67210.07,11,0,0,11,67210.07,2,1508.08,870.52,9,215,17,9,1,9,9,36028.03,36028.03,0,0,0,0,0],[1,0,6,8,9,9,0,0,41087.2,8,1,0,9,41087.2,0,0,0,9,221,19,9,1,9,9,21832.18,21832.18,0,0,0,0,0],[1,0,6,9,7,7,0,0,28614.47,7,0,0,7,28614.47,1,945.46,539.26,6,180,17,7,4,7,7,15614.14,16153.4,0,0,27944.29,1,539.26],[1,0,6,10,14,13,1,0,88442.04,12,1,1,12,87661.52,2,27451.02,15257.12,10,246,11,13,4,13,12,34898.58,49724.64,1,780.52,88442.04,1,14826.06],[1,0,6,11,9,9,0,0,118999.69,9,0,0,8,68180.23,0,0,0,8,135,24,9,1,9,8,37761.83,37761.83,1,50819.46,118999.69,0,0],[1,0,7,0,20,18,2,0,54035.79,17,1,0,18,54035.79,3,12433.34,6848.52,15,318,24,18,2,18,18,27322.39,30109.04,0,0,0,1,2786.65],[1,0,7,1,27,25,2,0,89114.58,24,1,0,25,89114.58,5,23282.26,13424.49,20,367,77,25,3,25,25,40979.11,49719.82,0,0,0,3,8740.71],[1,0,7,2,25,23,2,0,64897.11,21,2,0,23,64897.11,3,13761.82,7602.01,20,444,45,23,6,23,23,31571.5,34970.92,0,0,0,1,3399.42],[1,0,7,3,23,21,2,0,74099.76,21,0,0,21,74099.76,3,15138.26,8388.8,18,372,51,21,2,21,21,38353.58,41194.92,0,0,0,1,2841.34],[1,0,7,4,19,19,0,0,68999.81,17,2,1,19,68999.81,0,0,0,19,383,17,19,3,19,19,38268.66,38268.66,0,0,0,0,0],[1,0,7,5,26,24,2,0,72425.4,24,0,0,24,72425.4,5,16314.95,9068.89,19,415,36,24,3,24,24,33071.42,39495.0,0,0,0,3,6423.58],[1,0,7,6,33,33,0,2,92472.73,32,1,0,33,92472.73,3,8266.43,4550.42,30,639,53,31,5,31,31,46995.86,49182.28,0,0,0,1,2186.42],[1,0,7,7,33,29,4,0,114799.54,28,1,1,28,109470.69,4,23241.19,12862.71,24,487,61,29,6,29,28,50961.81,60310.3,1,5328.85,0,3,9348.49],[1,0,7,8,38,33,5,2,95368.05,32,1,1,32,95006.33,7,21714.98,11767.42,25,494,30,31,4,31,30,46671.25,48869.64,1,361.72,0,1,2198.39],[1,0,7,9,25,22,3,0,85826.97,21,1,0,22,85826.97,3,16064.54,9036.24,19,456,59,22,6,22,22,42666.75,47828.03,0,0,85826.97,2,5161.28],[1,0,7,10,20,19,1,0,59965.7,18,1,1,19,59965.7,2,8834.38,4568.03,17,337,65,19,0,19,17,27561.49,27561.49,2,8834.38,59965.7,0,0],[1,0,7,11,20,20,0,0,50245.34,19,1,0,19,45969.9,1,288.05,168.31,18,328,15,20,3,20,18,25792.66,25792.66,2,4563.49,50245.34,0,0],[1,1,0,0,16,14,2,1,4733.58,12,2,0,14,4733.58,3,797.61,423.15,11,191,34,13,1,13,13,2449.55,2449.55,0,0,0,0,0],[1,1,0,1,14,13,1,0,4051.12,11,2,1,13,4051.12,2,722.01,386.78,11,224,35,13,0,13,13,1846.62,2233.4,0,0,0,2,386.78],[1,1,0,2,17,15,2,0,4518.36,15,0,0,15,4518.36,2,519.39,274.97,13,259,45,15,1,15,15,2451.72,2451.72,0,0,0,0,0],[1,1,0,3,9,8,1,1,2625.26,8,0,0,8,2625.26,2,494.65,278.4,6,131,7,7,1,7,7,1276.69,1276.69,0,0,0,0,0],[1,1,0,4,15,14,1,0,4149.7,14,0,0,14,4149.7,1,250.89,144.49,13,251,29,14,1,14,14,2166.89,2311.38,0,0,0,1,144.49],[1,1,0,5,15,13,2,0,3716.23,13,0,0,13,3716.23,2,420.61,227.66,11,239,43,13,2,13,13,2027.77,2027.77,0,0,0,0,0],[1,1,0,6,10,10,0,1,3103.5,10,0,0,10,3103.5,2,521.58,277.44,8,182,38,9,1,9,9,1413.61,1557.48,0,0,0,1,143.87],[1,1,0,7,8,7,1,0,2187.04,7,0,0,7,2187.04,1,208.48,125.47,6,119,10,7,0,7,7,1246.21,1246.21,0,0,0,0,0],[1,1,0,8,16,14,2,1,3569.6,13,1,1,14,3569.6,3,663.62,384.64,11,213,11,13,2,13,13,1861.69,1861.69,0,0,0,0,0],[1,1,0,9,8,8,0,1,2265.52,8,0,0,8,2265.52,1,262.33,139.23,7,164,18,7,2,7,7,1095.88,1095.88,0,0,1576.5,0,0],[1,1,0,10,19,17,2,0,5028.53,17,0,0,17,5028.53,3,776.46,421.24,14,280,33,17,2,17,16,2440.04,2602.52,1,268.33,5028.53,1,162.48],[1,1,0,11,12,12,0,0,3851.55,12,0,0,9,3004.66,0,0,0,9,183,42,12,4,12,9,1618.34,1618.34,3,846.89,3851.55,0,0],[1,1,1,0,25,23,2,0,15162.69,23,0,0,23,15162.69,3,2343.14,1392.55,20,387,37,23,2,23,23,7007.46,8400.01,0,0,0,3,1392.55],[1,1,1,1,18,17,1,0,10794.15,16,1,0,17,10794.15,1,1420.21,757.41,16,366,43,17,3,17,17,5288.13,6045.54,0,0,0,1,757.41],[1,1,1,2,8,8,0,1,4736.78,8,0,0,8,4736.78,1,640.33,354.43,7,166,5,7,1,7,7,2283.15,2283.15,0,0,0,0,0],[1,1,1,3,16,15,1,0,11406.31,14,1,0,15,11406.31,3,3162.8,1681.16,12,264,12,15,1,15,15,5306.59,6287.79,0,0,0,2,981.2],[1,1,1,4,20,19,1,0,11231.06,19,0,0,19,11231.06,2,2863.69,1584.67,17,286,32,19,1,19,19,5496.38,6245.68,0,0,0,1,749.3],[1,1,1,5,9,8,1,0,2056.98,8,0,0,8,2056.98,2,591.66,335.14,6,140,39,8,3,8,8,950.75,1182.69,0,0,0,1,231.94],[1,1,1,6,19,19,0,0,11926.29,19,0,0,19,11926.29,0,0,0,19,396,108,19,2,19,19,6769.95,6769.95,0,0,0,0,0],[1,1,1,7,21,21,0,1,12541.62,20,1,0,21,12541.62,2,1758.84,1060.12,19,330,35,20,1,20,20,6052.98,6905.35,0,0,0,1,852.37],[1,1,1,8,16,15,1,0,5934.2,13,2,0,14,5575.56,1,154.92,88.49,13,274,50,15,4,15,14,3166.94,3166.94,1,358.64,0,0,0],[1,1,1,9,16,16,0,2,8232.33,15,1,0,16,8232.33,2,558.55,301.32,14,264,30,14,2,14,14,4319.96,4319.96,0,0,6057.31,0,0],[1,1,1,10,16,15,1,0,7997.35,14,1,1,15,7997.35,2,2018.75,1107.74,13,326,28,15,5,15,13,3267.13,3267.13,2,2018.75,7997.35,0,0],[1,1,1,11,19,18,1,1,15372.03,18,0,0,15,12651.59,1,1372.61,770.05,14,267,72,17,3,17,15,7086.32,7086.32,2,978.65,13630.24,0,0],[1,1,2,0,20,18,2,0,33473.9,17,1,0,18,33473.9,3,7563.52,4276.38,15,290,33,18,1,18,18,14949.79,19011.22,0,0,0,2,4061.43],[1,1,2,1,13,13,0,0,28605.56,13,0,0,13,28605.56,3,991.21,536.08,10,204,44,13,1,13,13,14967.53,15503.61,0,0,0,3,536.08],[1,1,2,2,15,14,1,0,54616.55,14,0,0,14,54616.55,3,18855.17,10052.59,11,235,37,14,1,14,14,19166.47,29219.06,0,0,0,3,10052.59],[1,1,2,3,21,19,2,1,75174.3,18,1,1,19,75174.3,4,18338.59,9455.1,15,250,66,18,1,18,18,35272.4,38446.29,0,0,0,1,3173.89],[1,1,2,4,14,12,2,0,35048.75,12,0,0,12,35048.75,3,12156.73,6789.92,9,173,63,12,2,12,12,16019.68,19183.6,0,0,0,1,3163.92],[1,1,2,5,19,19,0,1,18206.94,17,2,1,19,18206.94,1,357.73,206.33,18,469,28,18,2,18,18,9716.15,9716.15,0,0,0,0,0],[1,1,2,6,14,14,0,0,33471.6,13,1,0,14,33471.6,2,762.36,457.21,12,247,31,14,1,14,14,18253.04,18710.25,0,0,0,2,457.21],[1,1,2,7,15,14,1,0,17374.68,13,1,1,13,17047.96,1,6686.76,3408.86,12,263,48,14,3,14,13,5854.39,9263.25,1,326.72,0,1,3408.86],[1,1,2,8,26,23,3,0,39321.72,22,1,0,23,39321.72,3,7609.34,4192.96,20,391,56,23,3,23,23,21101.94,21314.23,0,0,0,1,212.29],[1,1,2,9,11,11,0,0,28610.63,10,1,0,10,28392.87,0,0,0,10,200,21,11,0,11,10,15289.15,15289.15,1,217.76,27879.97,0,0],[1,1,2,10,27,25,2,1,86033.66,24,1,0,22,71423.98,5,30168.88,16588.8,17,423,37,24,10,24,20,26463.96,34902.57,4,22067.41,85658.75,2,8438.61],[1,1,2,11,9,9,0,0,22345.38,8,1,1,9,22345.38,0,0,0,9,193,34,9,1,9,9,12786.67,12786.67,0,0,22345.38,0,0],[1,1,3,0,43,39,4,0,9846.17,36,3,3,39,9846.17,4,1199.56,665.19,35,845,27,39,10,39,39,5218.93,5390.03,0,0,0,1,171.1],[1,1,3,1,42,38,4,0,9695.3,36,2,1,38,9695.3,5,1260.5,684.34,33,908,60,38,8,38,38,5068.39,5318.76,0,0,0,2,243.53],[1,1,3,2,40,38,2,0,9399.02,37,1,0,38,9399.02,3,785.16,408.72,35,887,51,38,8,38,38,5062.56,5197.18,0,0,0,1,134.62],[1,1,3,3,34,32,2,2,7743.34,32,0,0,32,7743.34,4,947.87,524.71,28,558,63,30,5,30,30,4056.3,4056.3,0,0,0,0,0],[1,1,3,4,61,58,3,1,13932.78,57,1,1,58,13932.78,7,1447.62,812.24,51,1011,59,57,3,57,57,7219.53,7560.28,0,0,0,3,340.75],[1,1,3,5,39,37,2,0,10044.89,36,1,1,36,9718.78,2,640.76,320.25,34,701,64,37,6,37,36,5036.05,5219.42,1,326.11,0,1,183.37],[1,1,3,6,39,38,1,1,9182.12,36,2,1,38,9182.12,2,485.42,260.13,36,738,51,37,4,37,37,4943.95,4943.95,0,0,0,0,0],[1,1,3,7,42,39,3,0,9719.0,38,1,1,38,9430.03,3,787.14,427.57,35,731,83,39,5,39,38,5114.71,5290.54,1,288.97,0,1,175.83],[1,1,3,8,32,31,1,0,8004.76,31,0,0,30,7807.79,1,288.76,157.44,29,602,96,31,3,31,30,4235.27,4235.27,1,196.97,0,0,0],[1,1,3,9,37,37,0,2,9299.58,37,0,0,37,9299.58,2,512.95,272.37,35,647,88,35,2,35,35,4812.87,4812.87,0,0,8178.31,0,0],[1,1,3,10,32,30,2,1,8101.64,29,1,1,30,8101.64,4,1154.21,605.02,26,556,37,29,5,29,27,3952.65,3970.02,2,614.84,7885.72,0,0],[1,1,3,11,33,32,1,1,8190.82,31,1,0,30,7642.8,3,807.19,447.03,27,528,36,31,4,31,28,3899.18,3899.18,3,832.63,7929.53,0,0],[2,0,4,0,10,8,2,0,16278.99,7,1,0,8,16278.99,2,3670.27,1979.66,6,201,32,8,4,8,8,8622.24,8622.24,0,0,0,0,0],[2,0,4,1,12,12,0,0,27901.22,12,0,0,12,27901.22,0,0,0,12,438,20,12,8,12,12,14667.77,14667.77,0,0,0,0,0],[2,0,4,2,14,12,2,1,23716.34,11,1,0,12,23716.34,4,9114.29,4779.02,8,308,10,11,6,11,11,8614.11,11271.39,0,0,0,2,2657.28],[2,0,4,3,15,12,3,1,24295.95,11,1,0,12,24295.95,4,4562.65,2512.83,8,252,13,11,6,11,11,12004.39,12004.39,0,0,0,0,0],[2,0,4,4,17,13,4,0,29627.23,11,2,0,13,29627.23,4,9209.43,4748.49,9,339,22,13,9,13,13,13902.8,15071.97,0,0,0,1,1169.17],[2,0,4,5,17,16,1,0,41044.2,16,0,0,16,41044.2,2,6432.82,3375.99,14,460,23,16,7,16,16,18383.59,21759.58,0,0,0,2,3375.99],[2,0,4,6,12,12,0,0,32987.48,12,0,0,12,32987.48,2,5779.75,2977.14,10,390,13,12,7,12,12,14417.17,17394.31,0,0,0,2,2977.14],[2,0,4,7,9,9,0,0,19980.66,9,0,0,9,19980.66,0,0,0,9,310,17,9,6,9,9,10354.06,10354.06,0,0,0,0,0],[2,0,4,8,12,10,2,0,23258.69,9,1,0,10,23258.69,2,2445.41,1215.37,8,242,34,10,4,10,10,11316.86,11964.7,0,0,0,1,647.84],[2,0,4,9,13,12,1,0,26847.67,12,0,0,12,26847.67,1,2118.87,1104.91,11,377,12,12,8,12,12,13709.3,13709.3,0,0,23628.95,0,0],[2,0,4,10,10,10,0,0,20414.28,10,0,0,10,20414.28,0,0,0,10,285,14,10,3,10,10,10657.52,10657.52,0,0,20414.28,0,0],[2,0,4,11,8,7,1,0,17063.01,7,0,0,4,12611.63,2,7312.68,4160.29,2,87,9,7,4,7,2,2697.84,2697.84,5,11764.06,17063.01,0,0],[2,0,5,0,20,18,2,0,1708.87,15,3,2,18,1708.87,2,164.09,86.22,16,522,15,18,8,18,18,853.93,885.81,0,0,0,1,31.88],[2,0,5,1,19,18,1,1,1679.89,16,2,1,18,1679.89,2,193.69,103.61,16,567,25,17,13,17,17,831.54,831.54,0,0,0,0,0],[2,0,5,2,13,11,2,0,1087.96,10,1,0,11,1087.96,2,228.51,110.6,9,269,11,11,5,11,10,502.72,502.72,1,120.67,0,0,0],[2,0,5,3,13,10,3,0,926.9,10,0,0,10,926.9,4,308.95,165.4,6,252,5,10,9,10,10,316.66,482.06,0,0,0,4,165.4],[2,0,5,4,9,8,1,0,821.01,8,0,0,8,821.01,2,191.56,104.43,6,167,2,8,3,8,7,372.0,372.0,1,113.83,0,0,0],[2,0,5,5,16,15,1,1,1414.54,15,0,0,15,1414.54,2,186.15,97.74,13,445,20,14,9,14,14,676.22,676.22,0,0,0,0,0],[2,0,5,6,13,12,1,0,995.82,12,0,0,12,995.82,3,216.93,116.51,9,284,10,12,5,12,11,430.35,474.8,1,66.64,0,1,44.45],[2,0,5,7,12,11,1,0,945.01,11,0,0,11,945.01,2,155.29,82.78,9,363,9,11,8,11,11,450.11,491.5,0,0,0,1,41.39],[2,0,5,8,21,18,3,1,1641.26,16,2,1,17,1569.47,4,312.97,164.25,13,459,18,17,11,17,15,680.48,722.58,2,173.87,0,1,42.1],[2,0,5,9,15,13,2,0,1151.03,13,0,0,13,1151.03,2,186.81,101.04,11,372,36,13,7,13,11,502.23,502.23,2,186.81,1040.3,0,0],[2,0,5,10,14,14,0,1,1170.87,13,1,0,14,1170.87,1,75.14,39.01,13,363,20,13,7,13,13,564.4,564.4,0,0,1095.73,0,0],[2,0,5,11,12,12,0,1,1106.54,10,2,2,8,743.12,2,192.13,93.72,6,142,35,11,5,11,6,283.97,283.97,5,449.4,1000.39,0,0],[2,0,6,0,8,8,0,0,87271.43,8,0,0,8,87271.43,1,28904.04,14761.49,7,210,10,8,4,8,8,31993.88,46755.37,0,0,0,1,14761.49],[2,0,6,1,6,6,0,0,5486.52,5,1,0,6,5486.52,0,0,0,6,248,2,6,4,6,6,2836.53,2836.53,0,0,0,0,0],[2,0,6,2,11,10,1,0,53197.51,9,1,1,10,53197.51,1,1777.9,886.34,9,314,20,10,6,10,10,28458.57,28458.57,0,0,0,0,0],[2,0,6,3,13,10,3,0,158781.69,9,1,0,10,158781.69,3,103203.93,53643.65,7,232,28,10,6,10,10,69463.19,82776.02,0,0,0,1,13312.83],[2,0,6,4,5,5,0,0,43818.87,5,0,0,5,43818.87,0,0,0,5,159,9,5,2,5,5,23463.26,23463.26,0,0,0,0,0],[2,0,6,5,7,7,0,0,71663.23,7,0,0,7,71663.23,0,0,0,7,187,22,7,2,7,7,37888.59,37888.59,0,0,0,0,0],[2,0,6,6,10,9,1,0,41061.68,8,1,0,9,41061.68,2,12939.88,6755.57,7,199,14,9,3,9,9,15168.93,21023.53,0,0,0,1,5854.6],[2,0,6,7,10,8,2,0,35191.78,8,0,0,8,35191.78,2,2463.89,1261.22,6,211,15,8,5,8,8,18575.18,18575.18,0,0,0,0,0],[2,0,6,8,8,7,1,0,42629.8,7,0,0,7,42629.8,2,3543.25,1805.05,5,137,14,7,3,7,7,20632.86,22437.91,0,0,0,2,1805.05],[2,0,6,9,12,10,2,0,79725.73,10,0,0,10,79725.73,2,51597.71,26946.98,8,266,73,10,4,10,10,41101.15,41101.15,0,0,79725.73,0,0],[2,0,6,10,7,7,0,1,40396.13,7,0,0,7,40396.13,2,12920.77,6594.79,5,114,34,6,2,6,6,13968.96,14958.28,0,0,29177.56,1,989.32],[2,0,6,11,8,8,0,0,126435.41,8,0,0,6,53345.31,0,0,0,6,160,9,8,4,8,6,27416.12,27416.12,2,73090.1,126435.41,0,0],[2,0,7,0,9,8,1,0,17289.68,8,0,0,8,17289.68,2,5411.75,2602.87,6,208,4,8,3,8,8,6518.01,8926.92,0,0,0,1,2408.91],[2,0,7,1,15,13,2,1,28357.91,12,1,0,13,28357.91,3,7632.57,3845.63,10,328,16,12,7,12,12,12333.55,12507.2,0,0,0,1,173.65],[2,0,7,2,16,14,2,0,40169.98,14,0,0,14,40169.98,3,5536.73,2985.72,11,337,19,14,5,14,14,20223.9,20606.67,0,0,0,2,382.77],[2,0,7,3,17,15,2,0,36533.38,15,0,0,15,36533.38,2,4729.3,2677.76,13,636,19,15,9,15,15,19222.39,19391.51,0,0,0,1,169.12],[2,0,7,4,20,18,2,0,68767.66,18,0,0,18,68767.66,5,23578.13,11996.43,13,457,76,18,12,18,18,24819.79,35026.13,0,0,0,4,10206.34],[2,0,7,5,12,12,0,0,49669.92,12,0,0,12,49669.92,2,9222.55,4377.64,10,282,18,12,5,12,11,20728.32,22238.24,1,6204.13,0,1,1509.92],[2,0,7,6,18,17,1,1,66628.76,16,1,1,17,66628.76,3,15753.57,7856.21,14,438,15,16,9,16,16,26896.71,32609.26,0,0,0,2,5712.55],[2,0,7,7,8,7,1,0,25469.51,7,0,0,7,25469.51,1,5432.76,2890.1,6,241,5,7,3,7,7,13701.77,13701.77,0,0,0,0,0],[2,0,7,8,13,10,3,0,31843.94,9,1,0,10,31843.94,3,14283.7,7374.08,7,300,36,10,7,10,10,16610.01,16610.01,0,0,0,0,0],[2,0,7,9,15,12,3,0,48991.43,12,0,0,12,48991.43,5,20069.83,10493.3,7,212,15,12,6,12,12,15120.44,25613.74,0,0,48991.43,5,10493.3],[2,0,7,10,12,11,1,0,22660.48,10,1,1,9,18132.44,1,379.48,173.87,8,257,21,11,7,11,8,9274.79,9274.79,3,4907.52,22660.48,0,0],[2,0,7,11,18,18,0,0,64086.68,18,0,0,13,48179.59,4,15166.39,7624.26,9,274,9,18,10,18,9,17617.18,17617.18,9,31073.48,64086.68,0,0],[2,1,0,0,5,5,0,0,1625.08,4,1,0,5,1625.08,0,0,0,5,163,26,5,3,5,5,863.33,863.33,0,0,0,0,0],[2,1,0,1,18,17,1,0,5205.52,17,0,0,17,5205.52,2,477.78,229.91,15,525,26,17,11,17,17,2487.75,2717.66,0,0,0,2,229.91],[2,1,0,2,12,10,2,2,3358.65,10,0,0,10,3358.65,6,1875.9,972.95,4,184,17,8,8,8,8,937.92,1459.29,0,0,0,3,521.37],[2,1,0,3,10,10,0,0,3137.69,8,2,0,10,3137.69,0,0,0,10,372,44,10,7,10,10,1675.01,1675.01,0,0,0,0,0],[2,1,0,4,9,8,1,0,2166.39,8,0,0,8,2166.39,2,506.0,250.44,6,159,10,8,3,8,8,905.21,1155.65,0,0,0,2,250.44],[2,1,0,5,3,3,0,0,776.96,3,0,0,3,776.96,0,0,0,3,117,5,3,3,3,3,423.33,423.33,0,0,0,0,0],[2,1,0,6,11,11,0,0,3042.16,11,0,0,11,3042.16,1,287.93,152.26,10,353,8,11,6,11,11,1414.79,1567.05,0,0,0,1,152.26],[2,1,0,7,4,4,0,0,1194.38,4,0,0,4,1194.38,0,0,0,4,91,3,4,0,4,4,616.37,616.37,0,0,0,0,0],[2,1,0,8,2,2,0,0,438.14,2,0,0,2,438.14,0,0,0,2,79,3,2,2,2,2,236.42,236.42,0,0,0,0,0],[2,1,0,9,10,10,0,1,2580.11,9,1,0,10,2580.11,2,643.44,333.56,8,233,10,9,4,9,9,1014.11,1180.89,0,0,2258.39,1,166.78],[2,1,0,10,6,6,0,0,1930.13,6,0,0,6,1930.13,1,259.35,151.85,5,188,37,6,3,6,5,870.75,870.75,1,259.35,1930.13,0,0],[2,1,0,11,7,7,0,0,2295.67,6,1,1,6,1978.46,0,0,0,6,194,41,7,4,7,6,1020.38,1020.38,1,317.21,2295.67,0,0],[2,1,1,0,4,4,0,0,4776.1,4,0,0,4,4776.1,0,0,0,4,83,42,4,0,4,4,2434.99,2434.99,0,0,0,0,0],[2,1,1,1,7,7,0,0,5425.31,7,0,0,7,5425.31,0,0,0,7,175,4,7,1,7,7,2941.53,2941.53,0,0,0,0,0],[2,1,1,2,3,3,0,0,3760.89,3,0,0,3,3760.89,0,0,0,3,88,5,3,2,3,3,1963.83,1963.83,0,0,0,0,0],[2,1,1,3,12,11,1,0,8110.65,11,0,0,11,8110.65,1,1269.09,669.55,10,286,14,11,5,11,11,3570.74,4240.29,0,0,0,1,669.55],[2,1,1,4,5,5,0,1,5539.06,5,0,0,5,5539.06,1,1796.51,900.95,4,152,14,4,3,4,4,1927.04,1927.04,0,0,0,0,0],[2,1,1,5,7,7,0,0,3438.04,7,0,0,7,3438.04,1,449.94,230.13,6,160,4,7,3,7,6,1583.02,1583.02,1,449.94,0,0,0],[2,1,1,6,10,9,1,1,9354.52,9,0,0,9,9354.52,2,2929.63,1422.53,7,204,10,8,5,8,8,3928.29,3928.29,0,0,0,0,0],[2,1,1,7,9,8,1,0,4610.63,8,0,0,8,4610.63,1,424.8,220.91,7,218,40,8,2,8,8,2214.11,2435.02,0,0,0,1,220.91],[2,1,1,8,8,8,0,0,4261.27,8,0,0,8,4261.27,0,0,0,8,224,17,8,2,8,8,2117.87,2117.87,0,0,0,0,0],[2,1,1,9,2,2,0,0,1817.34,2,0,0,2,1817.34,0,0,0,2,40,5,2,0,2,2,955.94,955.94,0,0,1817.34,0,0],[2,1,1,10,15,13,2,0,10136.38,13,0,0,13,10136.38,2,3258.76,1741.3,11,379,52,13,10,13,11,3596.32,3596.32,2,3258.76,10136.38,0,0],[2,1,1,11,8,8,0,0,2765.8,8,0,0,5,1113.7,0,0,0,5,152,14,8,6,8,5,583.61,583.61,3,1652.1,2765.8,0,0],[2,1,2,0,14,11,3,0,10539.01,11,0,0,11,10539.01,3,7598.84,3949.75,8,263,32,11,6,11,11,5134.75,5478.34,0,0,0,2,343.59],[2,1,2,1,11,9,2,0,23515.45,9,0,0,9,23515.45,3,7336.73,3788.43,6,215,21,9,5,9,9,12386.41,12503.59,0,0,0,1,117.18],[2,1,2,2,15,14,1,0,33378.37,14,0,0,14,33378.37,2,8082.36,4457.77,12,397,32,14,11,14,14,13050.97,17508.74,0,0,0,2,4457.77],[2,1,2,3,12,11,1,1,28838.8,11,0,0,11,28838.8,2,5957.03,2873.13,9,293,17,10,6,10,10,12130.22,14793.89,0,0,0,1,2663.67],[2,1,2,4,8,8,0,0,9618.82,8,0,0,8,9618.82,1,342.31,190.58,7,199,13,8,4,8,8,4946.82,5137.4,0,0,0,1,190.58],[2,1,2,5,6,6,0,0,7666.32,5,1,0,6,7666.32,2,6375.12,3303.55,4,82,17,6,2,6,6,682.99,3986.54,0,0,0,2,3303.55],[2,1,2,6,3,3,0,0,7147.57,3,0,0,3,7147.57,0,0,0,3,75,35,3,1,3,3,3670.17,3670.17,0,0,0,0,0],[2,1,2,7,9,9,0,0,33309.66,9,0,0,9,33309.66,1,7359.5,4152.94,8,257,20,9,4,9,9,13768.99,17921.93,0,0,0,1,4152.94],[2,1,2,8,6,6,0,0,2050.56,6,0,0,6,2050.56,2,865.01,472.67,4,123,15,6,3,6,5,609.42,862.38,1,440.49,0,1,252.96],[2,1,2,9,11,10,1,0,35793.97,10,0,0,10,35793.97,3,14222.91,7083.06,7,220,26,10,7,10,9,11704.94,18620.82,1,284.95,35435.0,2,6915.88],[2,1,2,10,10,9,1,0,23853.43,8,1,0,9,23853.43,1,397.9,231.97,8,322,11,9,6,9,8,12281.45,12281.45,1,397.9,23853.43,0,0],[2,1,2,11,5,5,0,0,1579.57,5,0,0,3,950.14,0,0,0,3,90,5,5,3,5,3,504.95,504.95,2,629.43,1579.57,0,0],[2,1,3,0,17,15,2,1,4210.07,14,1,1,15,4210.07,3,841.4,424.25,12,450,28,14,10,14,14,1904.13,2005.52,0,0,0,1,101.39],[2,1,3,1,23,22,1,2,5437.89,21,1,1,22,5437.89,4,1047.05,562.33,18,538,60,20,7,20,20,2432.89,2579.09,0,0,0,1,146.2],[2,1,3,2,25,22,3,0,6166.37,20,2,0,22,6166.37,5,1324.16,690.23,17,696,87,22,11,22,22,2692.53,3220.32,0,0,0,4,527.79],[2,1,3,3,20,20,0,1,5092.97,19,1,1,20,5092.97,1,221.71,120.27,19,767,16,19,13,19,19,2549.73,2549.73,0,0,0,0,0],[2,1,3,4,18,18,0,0,4513.47,18,0,0,18,4513.47,1,323.78,182.12,17,620,20,18,7,18,17,2216.01,2216.01,1,323.78,0,0,0],[2,1,3,5,24,23,1,1,5687.57,22,1,1,22,5437.45,3,761.18,411.5,19,625,41,22,14,22,20,2565.7,2565.7,2,527.31,0,0,0],[2,1,3,6,21,19,2,1,4678.24,18,1,0,18,4463.73,4,1184.65,612.27,14,552,46,18,14,18,17,2043.73,2166.26,1,214.51,0,1,122.53],[2,1,3,7,27,26,1,0,6707.16,24,2,1,26,6707.16,1,347.56,181.05,25,875,60,26,14,26,26,3458.2,3458.2,0,0,0,0,0],[2,1,3,8,20,19,1,0,4787.98,17,2,0,19,4787.98,1,243.9,115.48,18,575,17,19,9,19,19,2463.17,2463.17,0,0,0,0,0],[2,1,3,9,19,18,1,1,4625.44,17,1,1,18,4625.44,2,482.85,257.56,16,492,9,17,7,17,17,2296.53,2296.53,0,0,4150.4,0,0],[2,1,3,10,26,26,0,0,6374.99,25,1,1,23,5653.39,1,188.52,97.38,22,727,54,26,17,26,22,2864.35,2864.35,4,910.12,6374.99,0,0],[2,1,3,11,15,15,0,0,3868.69,15,0,0,11,2906.47,1,268.94,132.19,10,293,13,15,7,15,10,1348.84,1348.84,5,1231.16,3868.69,0,0],[3,0,4,0,15,13,2,0,26806.41,12,1,1,13,26806.41,2,3755.5,1481.88,11,487,17,13,6,13,13,10119.67,10119.67,0,0,0,0,0],[3,0,4,1,28,25,3,0,57445.4,24,1,1,25,57445.4,5,13856.18,5241.13,20,469,35,25,4,25,25,17647.52,21366.29,0,0,0,4,3718.77],[3,0,4,2,21,21,0,0,45716.84,20,1,0,21,45716.84,3,5339.48,1954.32,18,389,74,21,3,21,21,14932.68,16887.0,0,0,0,3,1954.32],[3,0,4,3,24,22,2,1,52556.23,22,0,0,22,52556.23,4,9003.16,3363.66,18,376,34,21,5,21,21,17532.41,18459.66,0,0,0,2,927.25],[3,0,4,4,16,14,2,0,31880.01,14,0,0,14,31880.01,2,6153.3,2362.64,12,298,10,14,2,14,14,10256.71,11864.07,0,0,0,1,1607.36],[3,0,4,5,18,17,1,0,39491.93,15,2,0,17,39491.93,1,3839.97,1357.05,16,368,45,17,5,17,17,14588.95,14588.95,0,0,0,0,0],[3,0,4,6,27,25,2,2,49386.41,23,2,1,25,49386.41,6,14331.22,5406.4,19,481,71,23,5,23,22,13957.14,16175.69,1,3101.74,0,2,2218.55],[3,0,4,7,24,22,2,0,44523.33,21,1,1,22,44523.33,3,4509.1,1660.04,19,464,30,22,6,22,22,15750.64,16705.92,0,0,0,2,955.28],[3,0,4,8,27,23,4,0,57158.08,23,0,0,23,57158.08,6,17530.31,6522.87,17,377,81,23,2,23,23,17909.59,21543.83,0,0,0,3,3634.24],[3,0,4,9,21,19,2,0,49289.66,19,0,0,18,45569.21,4,10457.14,3880.48,14,295,37,19,3,19,18,14470.46,16868.54,1,3720.45,49289.66,3,2398.08],[3,0,4,10,16,14,2,0,33889.62,11,3,2,14,33889.62,2,6681.74,2601.39,12,269,29,14,3,14,14,11293.01,12791.72,0,0,33889.62,1,1498.71],[3,0,4,11,32,30,2,0,65981.44,30,0,0,25,56186.67,4,9911.0,3732.25,21,458,64,30,8,30,21,17088.47,17088.47,9,19705.77,65981.44,0,0],[3,0,5,0,20,19,1,0,1753.55,18,1,0,19,1753.55,2,166.04,60.08,17,437,27,19,5,19,19,592.54,652.62,0,0,0,2,60.08],[3,0,5,1,23,22,1,1,2162.79,22,0,0,22,2162.79,3,344.83,124.98,19,612,18,21,5,21,21,706.03,756.16,0,0,0,1,47.17],[3,0,5,2,22,22,0,1,2165.5,21,1,1,22,2165.5,1,106.86,38.2,21,440,10,21,4,21,21,753.02,753.02,0,0,0,0,0],[3,0,5,3,32,29,3,0,2624.3,29,0,0,29,2624.3,4,357.82,131.0,25,761,16,29,11,29,29,957.1,987.43,0,0,0,1,30.33],[3,0,5,4,29,28,1,1,2681.34,28,0,0,28,2681.34,2,169.0,65.82,26,766,10,27,6,27,27,967.45,967.45,0,0,0,0,0],[3,0,5,5,19,17,2,0,1612.81,17,0,0,16,1479.42,2,146.35,55.31,14,364,10,17,3,17,16,506.07,535.87,1,133.39,0,1,27.82],[3,0,5,6,20,17,3,0,1609.53,16,1,0,17,1609.53,3,259.75,92.51,14,429,51,17,8,17,17,589.95,589.95,0,0,0,0,0],[3,0,5,7,26,26,0,0,2375.49,23,3,1,26,2375.49,3,257.96,97.66,23,576,12,26,4,26,26,775.43,873.09,0,0,0,3,97.66],[3,0,5,8,28,26,2,1,2552.32,26,0,0,26,2552.32,3,311.62,116.91,23,491,11,25,5,25,25,859.98,892.89,0,0,0,1,32.91],[3,0,5,9,14,14,0,0,1404.69,14,0,0,13,1330.62,0,0,0,13,342,13,14,5,14,13,487.17,487.17,1,74.07,1300.51,0,0],[3,0,5,10,29,26,3,0,2423.3,23,3,2,26,2423.3,3,272.61,105.61,23,507,63,26,3,26,25,782.83,864.29,1,63.66,2423.3,2,81.46],[3,0,5,11,22,22,0,0,1997.7,22,0,0,20,1798.4,1,72.45,24.31,19,459,32,22,5,22,19,628.52,628.52,3,271.75,1997.7,0,0],[3,0,6,0,13,12,1,0,98400.94,12,0,0,12,98400.94,1,44754.76,14962.4,11,246,26,12,2,12,12,20490.75,35453.15,0,0,0,1,14962.4],[3,0,6,1,10,10,0,0,181189.78,10,0,0,10,181189.78,2,51011.0,19365.27,8,350,32,10,2,10,10,49552.1,68917.37,0,0,0,2,19365.27],[3,0,6,2,6,5,1,0,5094.61,5,0,0,5,5094.61,1,1322.54,484.12,4,79,14,5,2,5,5,1888.44,1888.44,0,0,0,0,0],[3,0,6,3,15,12,3,0,49453.92,12,0,0,12,49453.92,4,39386.8,14362.16,8,145,25,12,1,12,12,9619.27,18120.95,0,0,0,2,8501.68],[3,0,6,4,13,13,0,0,35702.67,13,0,0,13,35702.67,2,1595.18,603.96,11,227,21,13,1,13,13,12413.41,13017.37,0,0,0,2,603.96],[3,0,6,5,19,16,3,1,109234.18,13,3,1,16,109234.18,4,49866.03,18764.85,12,279,30,15,2,15,15,40693.54,40693.54,0,0,0,0,0],[3,0,6,6,8,7,1,0,6712.15,7,0,0,7,6712.15,1,1652.75,550.24,6,147,24,7,2,7,7,1892.85,2443.09,0,0,0,1,550.24],[3,0,6,7,11,10,1,0,33845.86,9,1,0,10,33845.86,2,24035.38,8236.16,8,201,42,10,4,10,10,3612.28,11848.44,0,0,0,2,8236.16],[3,0,6,8,11,11,0,0,97417.16,11,0,0,11,97417.16,0,0,0,11,287,18,11,3,11,11,37253.85,37253.85,0,0,0,0,0],[3,0,6,9,18,15,3,1,66925.3,13,2,0,15,66925.3,4,32778.15,12596.72,11,309,44,14,5,14,13,14046.33,14046.33,1,29719.71,65309.97,0,0],[3,0,6,10,13,12,1,0,113391.47,12,0,0,12,113391.47,1,10860.59,4228.32,11,310,24,12,6,12,12,42168.79,42168.79,0,0,113391.47,0,0],[3,0,6,11,10,10,0,0,210935.44,9,1,1,10,210935.44,2,33642.65,12330.15,8,201,20,10,3,10,8,67813.66,67813.66,2,33642.65,210935.44,0,0],[3,0,7,0,17,14,3,0,48344.47,14,0,0,14,48344.47,3,14221.08,5310.56,11,227,12,14,0,14,14,14885.54,18254.97,0,0,0,2,3369.43],[3,0,7,1,21,18,3,0,58023.3,17,1,0,18,58023.3,4,18041.86,7034.85,14,271,23,18,4,18,18,20050.7,22201.36,0,0,0,1,2150.66],[3,0,7,2,24,23,1,0,74415.35,21,2,2,23,74415.35,3,13839.98,5320.26,20,512,64,23,6,23,23,24427.66,27879.21,0,0,0,2,3451.55],[3,0,7,3,12,11,1,0,36680.01,10,1,0,11,36680.01,1,4775.87,1873.89,10,247,15,11,2,11,11,13860.75,13860.75,0,0,0,0,0],[3,0,7,4,17,13,4,0,43037.49,13,0,0,13,43037.49,4,17730.61,6510.75,9,250,14,13,3,13,13,15993.53,15993.53,0,0,0,0,0],[3,0,7,5,21,19,2,1,67823.68,18,1,1,19,67823.68,5,18714.85,6974.42,14,345,38,18,5,18,18,19459.3,23810.49,0,0,0,3,4351.19],[3,0,7,6,23,19,4,1,57121.75,19,0,0,18,53714.7,5,13866.19,5085.87,13,277,57,18,5,18,17,16578.17,18327.36,1,3407.05,0,2,1749.19],[3,0,7,7,17,14,3,0,55710.35,14,0,0,13,55327.85,5,21113.54,8111.85,8,215,4,14,5,14,13,15780.37,20838.1,1,382.5,0,3,5057.73],[3,0,7,8,22,22,0,0,57259.23,21,1,0,22,57259.23,0,0,0,22,491,67,22,4,22,22,20605.39,20605.39,0,0,0,0,0],[3,0,7,9,17,15,2,0,56192.63,15,0,0,14,49820.29,2,9419.01,3634.92,12,240,60,15,2,15,13,16881.76,16881.76,2,11649.58,56192.63,0,0],[3,0,7,10,23,19,4,0,46867.02,16,3,2,19,46867.02,4,8480.48,3187.38,15,372,17,19,6,19,16,14304.99,14428.36,3,8153.78,46867.02,1,123.37],[3,0,7,11,23,22,1,0,80814.34,22,0,0,20,76274.95,3,11601.46,4421.37,17,376,19,22,4,22,18,26267.35,26267.35,4,11109.65,80814.34,0,0],[3,1,0,0,13,13,0,0,3774.92,12,1,0,13,3774.92,0,0,0,13,368,23,13,5,13,13,1390.32,1390.32,0,0,0,0,0],[3,1,0,1,9,8,1,0,2530.4,8,0,0,8,2530.4,2,518.85,180.93,6,138,12,8,2,8,8,751.44,932.37,0,0,0,2,180.93],[3,1,0,2,20,16,4,1,4529.98,15,1,0,16,4529.98,6,1620.5,601.15,10,246,26,15,5,15,15,1516.3,1618.87,0,0,0,1,102.57],[3,1,0,3,15,13,2,1,3578.57,13,0,0,13,3578.57,3,944.44,346.55,10,208,20,12,4,12,12,1145.63,1145.63,0,0,0,0,0],[3,1,0,4,12,11,1,0,3140.11,10,1,0,11,3140.11,1,292.12,111.1,10,181,36,11,1,11,11,1166.18,1166.18,0,0,0,0,0],[3,1,0,5,12,10,2,0,2855.02,10,0,0,10,2855.02,2,742.25,276.18,8,153,10,10,2,10,10,1034.43,1035.63,0,0,0,0,0],[3,1,0,6,11,11,0,0,3414.49,11,0,0,11,3414.49,0,0,0,11,243,26,11,2,11,11,1286.28,1286.28,0,0,0,0,0],[3,1,0,7,18,18,0,1,5373.51,17,1,0,18,5373.51,1,331.32,125.09,17,378,23,17,2,17,17,1869.37,1869.37,0,0,0,0,0],[3,1,0,8,4,4,0,0,1243.6,4,0,0,4,1243.6,0,0,0,4,85,10,4,0,4,4,458.81,458.81,0,0,0,0,0],[3,1,0,9,16,15,1,0,4919.25,14,1,1,15,4919.25,1,521.76,206.85,14,348,12,15,4,15,15,1826.78,1826.78,0,0,4515.83,0,0],[3,1,0,10,4,4,0,0,1279.72,4,0,0,4,1279.72,0,0,0,4,126,29,4,2,4,4,468.65,468.65,0,0,1279.72,0,0],[3,1,0,11,7,7,0,0,2303.01,5,2,0,7,2303.01,1,409.79,148.29,6,119,9,7,0,7,6,670.88,670.88,1,409.79,2303.01,0,0],[3,1,1,0,14,12,2,0,8501.72,12,0,0,12,8501.72,2,3103.76,1183.46,10,245,16,12,2,12,12,1937.18,3120.64,0,0,0,2,1183.46],[3,1,1,1,16,14,2,1,9330.89,14,0,0,14,9330.89,3,1850.98,705.97,11,228,24,13,3,13,13,2814.06,3407.09,0,0,0,1,593.03],[3,1,1,2,17,15,2,1,13841.67,13,2,0,15,13841.67,3,3397.25,1398.22,12,445,19,14,2,14,14,4631.7,4631.7,0,0,0,0,0],[3,1,1,3,21,17,4,0,13224.12,16,1,1,17,13224.12,5,6403.19,2406.93,12,296,22,17,5,17,17,4224.06,4897.65,0,0,0,2,671.62],[3,1,1,4,9,9,0,0,4848.81,9,0,0,9,4848.81,0,0,0,9,257,28,9,3,9,9,1855.67,1855.67,0,0,0,0,0],[3,1,1,5,19,17,2,1,9664.16,17,0,0,17,9664.16,3,1450.28,535.43,14,293,20,16,1,16,16,3465.19,3520.66,0,0,0,1,55.47],[3,1,1,6,13,13,0,1,8449.57,13,0,0,13,8449.57,1,169.36,60.98,12,344,30,12,6,12,12,3073.03,3073.03,0,0,0,0,0],[3,1,1,7,16,15,1,0,12967.37,14,1,1,15,12967.37,3,3398.66,1181.64,12,313,13,15,5,15,15,4077.45,4775.9,0,0,0,2,663.43],[3,1,1,8,12,11,1,0,10813.26,10,1,0,11,10813.26,2,2902.74,1069.14,9,243,7,11,4,11,11,3620.44,4181.12,0,0,0,1,560.68],[3,1,1,9,19,17,2,1,14079.17,17,0,0,17,14079.17,4,5143.08,1810.1,13,354,16,16,6,16,16,3869.82,4457.7,0,0,9468.96,1,587.88],[3,1,1,10,21,20,1,2,14242.21,18,2,1,19,12529.39,4,2698.98,999.08,15,325,29,18,4,18,15,3609.5,3609.5,3,2529.85,12360.26,0,0],[3,1,1,11,15,15,0,0,8640.41,15,0,0,15,8640.41,4,4689.8,1643.51,11,242,15,15,2,15,11,1536.33,1536.33,4,4689.8,8640.41,0,0],[3,1,2,0,12,11,1,0,10742.08,11,0,0,11,10742.08,3,7772.09,2747.23,8,140,24,11,1,11,11,1135.03,3886.27,0,0,0,3,2747.23],[3,1,2,1,21,21,0,1,28898.72,19,2,0,21,28898.72,1,455.28,164.18,20,497,49,20,5,20,20,10381.77,10381.77,0,0,0,0,0],[3,1,2,2,24,19,5,0,59035.61,19,0,0,19,59035.61,6,32605.44,11990.8,13,323,68,19,5,19,19,16957.67,21564.18,0,0,0,3,4606.51],[3,1,2,3,16,14,2,0,16284.25,12,2,1,14,16284.25,2,763.35,274.44,12,378,25,14,4,14,14,6148.81,6148.81,0,0,0,0,0],[3,1,2,4,15,14,1,0,33870.66,14,0,0,14,33870.66,2,9055.12,3395.8,12,279,54,14,2,14,14,12422.65,12556.44,0,0,0,1,119.7],[3,1,2,5,13,12,1,0,33140.48,12,0,0,12,33140.48,1,6068.58,2289.49,11,242,19,12,2,12,12,9909.72,12199.21,0,0,0,1,2289.49],[3,1,2,6,19,19,0,0,50800.67,19,0,0,19,50800.67,0,0,0,19,519,65,19,7,19,19,18639.05,18639.05,0,0,0,0,0],[3,1,2,7,17,17,0,1,18340.64,17,0,0,17,18340.64,1,321.44,108.62,16,302,25,16,0,16,16,6941.44,6941.44,0,0,0,0,0],[3,1,2,8,10,10,0,0,28616.14,9,1,1,10,28616.14,1,7022.25,2681.83,9,209,16,10,2,10,10,8150.41,10832.24,0,0,0,1,2681.83],[3,1,2,9,16,16,0,0,39032.41,15,1,1,16,39032.41,0,0,0,16,269,66,16,1,16,16,14871.88,14871.88,0,0,39032.41,0,0],[3,1,2,10,13,13,0,0,24506.18,12,1,0,13,24506.18,0,0,0,13,250,10,13,0,13,13,9067.86,9067.86,0,0,24506.18,0,0],[3,1,2,11,15,15,0,0,45951.43,14,1,0,14,45603.75,0,0,0,14,322,49,15,4,15,14,17142.71,17142.71,1,347.68,45951.43,0,0],[3,1,3,0,32,29,3,0,7682.81,28,1,1,29,7682.81,3,684.19,249.69,26,631,72,29,7,29,29,2618.44,2809.9,0,0,0,2,191.46],[3,1,3,1,21,20,1,0,5202.18,19,1,0,20,5202.18,1,335.92,125.29,19,502,50,20,5,20,20,1796.89,1922.18,0,0,0,1,125.29],[3,1,3,2,33,32,1,0,8025.67,32,0,0,32,8025.67,2,450.15,166.35,30,731,33,32,11,32,32,2807.17,2973.52,0,0,0,2,166.35],[3,1,3,3,25,25,0,0,5962.27,25,0,0,25,5962.27,1,269.09,97.38,24,543,17,25,7,25,25,2097.47,2194.85,0,0,0,1,97.38],[3,1,3,4,37,33,4,0,7890.12,33,0,0,33,7890.12,5,1324.47,500.37,28,894,90,33,15,33,33,2763.93,2933.18,0,0,0,2,169.25],[3,1,3,5,28,28,0,1,6508.81,25,3,1,28,6508.81,1,252.43,92.18,27,615,21,27,5,27,27,2318.09,2318.09,0,0,0,0,0],[3,1,3,6,32,28,4,0,6590.94,27,1,0,28,6590.94,4,912.18,327.97,24,599,63,28,8,28,28,2352.62,2434.41,0,0,0,1,81.79],[3,1,3,7,44,40,4,1,10065.3,39,1,1,39,9817.76,7,1958.65,708.45,32,830,63,39,11,39,38,3237.0,3548.14,1,247.54,0,3,311.14],[3,1,3,8,37,34,3,0,8670.94,32,2,1,33,8431.86,3,686.42,256.91,30,726,38,34,6,34,33,3071.34,3071.34,1,239.08,0,0,0],[3,1,3,9,28,28,0,0,7062.92,26,2,2,28,7062.92,2,492.58,165.98,26,630,60,28,7,28,28,2420.48,2586.46,0,0,6522.94,2,165.98],[3,1,3,10,34,30,4,1,7735.52,30,0,0,30,7735.52,6,1640.77,613.12,24,493,36,29,4,29,27,2581.94,2581.94,2,501.79,7432.79,0,0],[3,1,3,11,25,25,0,1,6101.37,24,1,0,23,5465.71,2,466.55,170.42,21,409,21,24,1,24,21,1824.85,1824.85,3,794.23,5793.39,0,0],[4,0,4,0,16,14,2,0,28970.79,11,3,1,14,28970.79,2,4793.22,1229.33,12,370,31,14,7,14,14,7909.2,7958.81,0,0,0,0,0],[4,0,4,1,24,19,5,0,44426.66,18,1,0,19,44426.66,5,11927.15,3122.4,14,445,50,19,8,19,19,10895.69,11852.48,0,0,0,1,956.79],[4,0,4,2,25,25,0,1,54469.31,24,1,0,25,54469.31,1,1154.02,299.32,24,743,122,24,9,24,24,14637.56,14637.56,0,0,0,0,0],[4,0,4,3,20,16,4,1,34113.25,15,1,1,16,34113.25,6,13000.78,3496.93,10,311,14,15,9,15,15,7897.76,8769.81,0,0,0,1,872.05],[4,0,4,4,16,15,1,0,29287.02,15,0,0,15,29287.02,1,937.57,256.46,14,539,50,15,8,15,15,8070.02,8070.02,0,0,0,0,0],[4,0,4,5,19,18,1,0,38379.45,18,0,0,18,38379.45,3,8362.42,2353.77,15,445,19,18,9,18,18,9235.53,10715.36,0,0,0,2,1479.83],[4,0,4,6,29,27,2,0,50444.79,26,1,0,27,50444.79,3,4967.08,1419.93,24,838,55,27,7,27,27,12474.31,13536.63,0,0,0,2,1062.32],[4,0,4,7,26,25,1,2,52243.79,24,1,0,25,52243.79,4,7238.78,1907.57,21,623,53,23,11,23,23,12733.06,13546.88,0,0,0,1,813.82],[4,0,4,8,27,25,2,2,52433.51,23,2,2,25,52433.51,4,7964.23,2294.76,21,580,64,23,9,23,22,12785.0,12785.0,1,2010.54,0,0,0],[4,0,4,9,27,24,3,0,57534.22,24,0,0,24,57534.22,4,8360.55,2407.36,20,554,28,24,8,24,24,15029.07,15718.69,0,0,55562.43,2,689.62],[4,0,4,10,25,23,2,0,50357.39,23,0,0,23,50357.39,2,4894.25,1310.15,21,573,30,23,9,23,22,12289.78,12888.7,1,2804.44,50357.39,1,598.92],[4,0,4,11,9,9,0,0,21985.52,9,0,0,8,20928.17,1,3467.14,923.92,7,183,12,9,3,9,7,5007.8,5007.8,2,4524.49,21985.52,0,0],[4,0,5,0,22,20,2,1,1885.54,19,1,0,20,1885.54,4,370.02,99.1,16,767,47,19,6,19,19,456.76,477.83,0,0,0,1,21.07],[4,0,5,1,25,22,3,0,2041.36,21,1,1,22,2041.36,4,379.25,101.13,18,567,18,22,10,22,22,524.67,550.34,0,0,0,1,25.67],[4,0,5,2,28,28,0,1,2574.3,27,1,0,28,2574.3,2,228.5,63.01,26,1162,25,27,14,27,27,629.67,658.22,0,0,0,1,28.55],[4,0,5,3,34,30,4,0,2716.55,29,1,0,30,2716.55,6,568.11,154.52,24,766,55,30,14,30,29,646.35,705.25,1,100.2,0,2,58.9],[4,0,5,4,23,23,0,0,2111.88,23,0,0,23,2111.88,1,73.19,18.7,22,715,38,23,14,23,23,547.97,566.67,0,0,0,1,18.7],[4,0,5,5,20,20,0,0,1825.57,19,1,0,20,1825.57,1,56.97,15.34,19,593,102,20,8,20,20,472.42,487.76,0,0,0,1,15.34],[4,0,5,6,29,28,1,0,2667.2,27,1,1,28,2667.2,2,173.67,46.71,26,906,63,28,14,28,28,686.27,712.38,0,0,0,1,26.11],[4,0,5,7,20,17,3,0,1631.52,15,2,1,17,1631.52,3,268.17,73.85,14,395,19,17,9,17,17,450.14,450.14,0,0,0,0,0],[4,0,5,8,28,27,1,1,2470.74,25,2,0,26,2388.2,3,246.18,70.8,23,726,63,26,11,26,25,607.53,630.2,1,82.54,0,1,22.67],[4,0,5,9,22,19,3,1,1838.84,19,0,0,18,1764.14,5,527.27,140.89,13,383,25,18,8,18,17,377.31,442.87,1,74.7,1622.32,2,65.56],[4,0,5,10,21,18,3,1,1615.84,17,1,0,17,1539.88,4,375.56,99.4,13,418,9,17,10,17,14,322.6,346.26,3,282.28,1533.09,1,23.66],[4,0,5,11,24,23,1,0,2299.67,22,1,0,16,1628.95,1,94.42,26.34,15,399,31,23,8,23,15,422.16,422.16,8,765.14,2299.67,0,0],[4,0,6,0,12,10,2,0,102673.81,8,2,1,10,102673.81,3,37380.86,10007.11,7,406,52,10,6,10,10,21680.58,27546.95,0,0,0,1,5866.37],[4,0,6,1,20,17,3,0,119175.08,17,0,0,17,119175.08,3,27533.36,7326.69,14,439,33,17,9,17,17,32643.75,32643.75,0,0,0,0,0],[4,0,6,2,10,9,1,0,102440.43,9,0,0,9,102440.43,1,22942.35,6142.29,8,227,17,9,4,9,9,26443.62,26443.62,0,0,0,0,0],[4,0,6,3,20,16,4,0,213960.39,15,1,0,16,213960.39,5,99407.6,26105.23,11,328,24,16,10,16,16,46216.51,56761.24,0,0,0,2,10539.52],[4,0,6,4,14,11,3,0,80424.1,9,2,0,11,80424.1,4,26213.35,7241.66,7,207,12,11,4,11,11,21683.94,22037.78,0,0,0,1,353.84],[4,0,6,5,14,12,2,1,87472.63,12,0,0,12,87472.63,4,6113.63,1661.62,8,224,23,11,5,11,11,22017.78,22965.4,0,0,0,2,947.62],[4,0,6,6,9,8,1,0,11049.46,8,0,0,8,11049.46,1,1319.49,408.56,7,212,41,8,4,8,8,2986.6,2986.6,0,0,0,0,0],[4,0,6,7,14,14,0,0,132875.9,14,0,0,14,132875.9,0,0,0,14,384,20,14,4,14,14,33731.94,34206.2,0,0,0,0,0],[4,0,6,8,11,10,1,0,68109.18,9,1,0,10,68109.18,2,2438.54,659.17,8,247,58,10,6,10,10,18815.65,19474.82,0,0,0,2,659.17],[4,0,6,9,11,11,0,1,130209.89,11,0,0,10,128798.22,5,49792.3,14396.22,5,162,30,10,5,10,9,22399.84,30111.92,1,1411.67,84342.18,4,7712.08],[4,0,6,10,9,8,1,0,39062.37,8,0,0,8,39062.37,1,21088.01,6117.51,7,277,6,8,5,8,7,4756.6,4756.6,1,21088.01,39062.37,0,0],[4,0,6,11,13,13,0,0,70008.56,12,1,1,10,53376.7,2,26698.34,7075.39,8,209,16,13,7,13,8,7491.85,7491.85,5,43330.2,70008.56,0,0],[4,0,7,0,22,20,2,0,71636.12,20,0,0,20,71636.12,4,16693.17,4492.25,16,492,48,20,7,20,20,14549.83,19042.08,0,0,0,4,4492.25],[4,0,7,1,29,25,4,1,81293.01,25,0,0,25,81293.01,7,30910.94,8488.04,18,478,34,24,8,24,24,16104.95,20880.43,0,0,0,4,4775.48],[4,0,7,2,8,8,0,0,29490.04,8,0,0,8,29490.04,0,0,0,8,221,9,8,3,8,8,8069.55,8069.55,0,0,0,0,0],[4,0,7,3,31,27,4,1,85617.04,26,1,0,27,85617.04,5,10504.57,2675.48,22,711,83,26,12,26,26,21677.99,22897.35,0,0,0,1,1219.36],[4,0,7,4,34,29,5,0,95402.44,29,0,0,28,91642.78,5,17431.1,4521.48,23,964,33,29,16,29,28,23470.14,24347.56,1,3759.66,0,1,877.42],[4,0,7,5,18,15,3,0,39106.44,14,1,0,15,39106.44,3,10399.09,2941.41,12,527,10,15,9,15,15,9429.63,10793.84,0,0,0,1,1364.21],[4,0,7,6,26,22,4,1,65225.12,21,1,1,22,65225.12,7,26857.79,7470.29,15,451,41,21,8,21,21,12854.73,17744.25,0,0,0,4,4889.52],[4,0,7,7,23,22,1,0,75379.06,20,2,1,22,75379.06,3,15310.05,4183.79,19,564,27,22,9,22,22,16141.69,20325.48,0,0,0,3,4183.79],[4,0,7,8,14,12,2,0,38265.23,12,0,0,12,38265.23,2,9947.53,2738.68,10,268,30,12,4,12,12,10363.39,10363.39,0,0,0,0,0],[4,0,7,9,14,13,1,0,41479.51,13,0,0,12,41159.13,2,8338.45,2083.14,10,296,9,13,7,13,12,9925.61,10925.42,1,320.38,41479.51,1,999.81],[4,0,7,10,20,17,3,0,57574.84,16,1,0,17,57574.84,4,19869.07,5328.42,13,450,31,17,9,17,16,10239.13,14258.83,1,5131.03,57574.84,3,4019.7],[4,0,7,11,12,12,0,0,40283.9,12,0,0,10,32019.42,2,8678.31,2406.62,8,150,9,12,3,12,8,6548.31,6548.31,4,16942.79,40283.9,0,0],[4,1,0,0,16,15,1,1,4756.88,15,0,0,15,4756.88,2,645.07,164.24,13,502,12,14,5,14,14,1111.38,1169.85,0,0,0,1,58.47],[4,1,0,1,19,18,1,2,5089.58,17,1,1,18,5089.58,3,905.72,245.82,15,407,104,16,8,16,16,1143.34,1239.23,0,0,0,1,95.89],[4,1,0,2,7,6,1,0,1679.79,6,0,0,6,1679.79,1,269.87,75.35,5,154,17,6,4,6,6,461.52,461.52,0,0,0,0,0],[4,1,0,3,13,12,1,0,3501.1,12,0,0,12,3501.1,2,523.3,147.8,10,317,18,12,7,12,12,853.76,938.74,0,0,0,1,84.98],[4,1,0,4,9,9,0,1,2902.96,8,1,0,9,2902.96,1,206.72,53.53,8,400,8,8,4,8,8,737.18,737.18,0,0,0,0,0],[4,1,0,5,9,8,1,0,2286.96,8,0,0,8,2286.96,1,329.75,85.59,7,188,49,8,3,8,8,605.11,605.11,0,0,0,0,0],[4,1,0,6,18,16,2,1,4662.49,14,2,1,16,4662.49,3,896.42,231.46,13,339,13,15,3,15,15,1188.92,1188.92,0,0,0,0,0],[4,1,0,7,4,4,0,0,1318.58,4,0,0,4,1318.58,0,0,0,4,104,21,4,1,4,4,353.6,353.6,0,0,0,0,0],[4,1,0,8,18,16,2,1,4799.69,16,0,0,15,4488.63,4,1395.8,372.34,11,338,13,15,10,15,14,1003.74,1106.09,1,311.06,0,1,102.35],[4,1,0,9,15,12,3,0,4247.19,11,1,0,12,4247.19,3,1065.48,285.01,9,300,20,12,8,12,11,904.75,993.82,1,478.77,4247.19,1,89.07],[4,1,0,10,10,9,1,2,2586.05,9,0,0,8,2263.0,3,861.93,247.17,5,194,16,7,5,7,6,386.2,464.07,1,323.05,1993.56,1,77.87],[4,1,0,11,11,11,0,2,3386.36,11,0,0,9,2785.87,0,0,0,9,233,14,9,3,9,9,747.12,747.12,0,0,2785.87,0,0],[4,1,1,0,18,16,2,0,11470.11,15,1,0,16,11470.11,3,3179.76,819.73,13,414,26,16,8,16,16,2662.94,3046.38,0,0,0,1,379.88],[4,1,1,1,17,15,2,0,15933.29,15,0,0,15,15933.29,3,4928.48,1267.41,12,343,19,15,3,15,15,3411.35,4204.97,0,0,0,2,793.62],[4,1,1,2,16,14,2,0,9244.92,14,0,0,14,9244.92,2,2775.97,745.32,12,372,31,14,7,14,14,2200.94,2569.37,0,0,0,1,368.43],[4,1,1,3,14,14,0,0,7119.44,13,1,0,14,7119.44,0,0,0,14,399,9,14,4,14,14,1919.18,1919.18,0,0,0,0,0],[4,1,1,4,15,14,1,0,11166.39,14,0,0,14,11166.39,2,2911.3,803.14,12,343,31,14,7,14,14,2726.18,3124.77,0,0,0,1,398.59],[4,1,1,5,15,14,1,1,11026.64,12,2,2,14,11026.64,3,3032.85,850.68,11,287,28,13,6,13,13,2279.5,2657.06,0,0,0,1,377.56],[4,1,1,6,22,16,6,0,12032.98,15,1,0,16,12032.98,6,4858.2,1289.54,10,286,32,16,9,16,16,3192.9,3240.57,0,0,0,1,47.67],[4,1,1,7,21,18,3,1,10979.67,17,1,0,18,10979.67,5,4068.81,1079.23,13,419,28,17,10,17,17,2520.34,2863.65,0,0,0,1,343.31],[4,1,1,8,20,17,3,0,13788.08,17,0,0,17,13788.08,5,5287.87,1491.81,12,394,61,17,7,17,16,3212.61,3653.51,1,340.74,0,2,440.9],[4,1,1,9,20,20,0,1,13457.63,20,0,0,19,13000.73,1,1655.49,408.04,18,424,56,19,4,19,18,3104.08,3104.08,1,456.9,11802.14,0,0],[4,1,1,10,16,16,0,0,13070.48,16,0,0,16,13070.48,1,1418.95,361.91,15,388,56,16,5,16,15,3163.31,3163.31,1,1418.95,13070.48,0,0],[4,1,1,11,11,11,0,0,7651.05,11,0,0,8,4522.96,0,0,0,8,223,22,11,6,11,8,1194.57,1194.57,3,3128.09,7651.05,0,0],[4,1,2,0,14,12,2,1,25554.52,12,0,0,12,25554.52,3,8630.11,2313.09,9,238,13,11,4,11,11,6876.08,6876.08,0,0,0,0,0],[4,1,2,1,17,14,3,0,41938.35,14,0,0,14,41938.35,3,13865.44,4012.78,11,348,55,14,6,14,14,9730.67,11706.41,0,0,0,1,1975.74],[4,1,2,2,18,17,1,1,43503.66,17,0,0,17,43503.66,2,697.62,197.93,15,399,30,16,6,16,16,11654.55,11654.55,0,0,0,0,0],[4,1,2,3,7,6,1,0,21088.28,6,0,0,6,21088.28,1,7460.77,2100.44,5,195,2,6,4,6,6,5707.25,5707.25,0,0,0,0,0],[4,1,2,4,20,18,2,0,37650.17,18,0,0,18,37650.17,3,7203.99,1904.77,15,411,42,18,6,18,16,9731.32,9731.32,2,757.53,0,0,0],[4,1,2,5,19,19,0,0,32323.5,17,2,0,19,32323.5,0,0,0,19,462,33,19,7,19,19,9086.51,9086.51,0,0,0,0,0],[4,1,2,6,23,18,5,1,53636.85,18,0,0,18,53636.85,6,16194.63,4323.25,12,365,63,17,7,17,17,12102.03,14164.46,0,0,0,2,2062.43],[4,1,2,7,10,8,2,0,14685.24,8,0,0,8,14685.24,2,857.39,226.64,6,185,14,8,4,8,8,3485.61,3712.25,0,0,0,2,226.64],[4,1,2,8,11,10,1,0,29951.4,9,1,0,10,29951.4,1,417.68,111.04,9,263,24,10,5,10,10,8214.49,8214.49,0,0,0,0,0],[4,1,2,9,18,14,4,0,37603.83,14,0,0,14,37603.83,5,15035.01,4325.48,9,307,51,14,10,14,14,10092.97,10198.22,0,0,31220.22,1,105.25],[4,1,2,10,19,18,1,0,19760.74,16,2,0,18,19760.74,2,8328.98,2359.48,16,449,16,18,9,18,17,5270.5,5270.5,1,313.54,19760.74,0,0],[4,1,2,11,11,11,0,0,39064.36,11,0,0,10,38782.87,0,0,0,10,190,13,11,2,11,10,10314.17,10314.17,1,281.49,39064.36,0,0],[4,1,3,0,37,33,4,0,8219.67,31,2,2,33,8219.67,4,835.36,224.41,29,905,124,33,14,33,33,2233.46,2269.49,0,0,0,1,36.03],[4,1,3,1,46,42,4,0,10657.03,41,1,1,42,10657.03,5,1384.26,373.21,37,1390,40,42,20,42,42,2843.23,2912.97,0,0,0,1,60.7],[4,1,3,2,28,25,3,1,6508.3,23,2,1,25,6508.3,5,1329.29,361.98,20,505,38,24,6,24,24,1640.29,1698.38,0,0,0,1,58.09],[4,1,3,3,35,32,3,0,7862.14,31,1,0,32,7862.14,3,627.05,170.71,29,797,54,32,9,32,32,2159.91,2159.91,0,0,0,0,0],[4,1,3,4,38,35,3,0,8598.14,34,1,0,35,8598.14,4,992.24,269.32,31,1113,55,35,19,35,35,2219.18,2309.55,0,0,0,1,90.37],[4,1,3,5,28,26,2,0,6457.9,23,3,3,25,6270.33,3,710.21,193.83,22,767,56,26,14,26,25,1638.59,1717.3,1,187.57,0,1,78.71],[4,1,3,6,44,41,3,4,11107.1,34,7,3,41,11107.1,7,1995.07,543.88,34,952,92,37,13,37,37,2671.74,2671.74,0,0,0,0,0],[4,1,3,7,37,36,1,2,9266.78,35,1,1,36,9266.78,3,851.15,232.97,33,1005,49,34,18,34,34,2364.41,2364.41,0,0,0,0,0],[4,1,3,8,34,31,3,0,8358.84,31,0,0,31,8358.84,6,1623.45,444.51,25,776,34,31,12,31,31,2030.5,2252.49,0,0,0,3,221.99],[4,1,3,9,33,30,3,0,7221.0,29,1,0,29,7011.14,3,562.66,152.51,26,766,62,30,14,30,27,1731.56,1779.65,3,617.06,7221.0,1,42.07],[4,1,3,10,41,36,5,3,9136.95,32,4,2,35,8819.81,9,2306.06,635.88,26,742,21,33,11,33,28,1841.46,1911.56,5,1205.3,8228.83,1,70.1],[4,1,3,11,32,31,1,0,7679.73,31,0,0,24,6086.74,1,270.39,70.89,23,571,28,31,13,31,23,1579.24,1579.24,8,1863.38,7679.73,0,0],[5,0,4,0,25,22,3,0,51114.24,21,1,0,22,51114.24,6,14998.27,4893.65,16,231,60,22,2,22,22,14597.71,17421.99,0,0,0,3,2824.28],[5,0,4,1,32,31,1,1,63074.66,29,2,0,31,63074.66,2,5249.56,1713.59,29,478,63,30,2,30,30,20182.99,20182.99,0,0,0,0,0],[5,0,4,2,28,25,3,0,57415.46,24,1,0,25,57415.46,3,9504.44,3269.34,22,371,33,25,1,25,25,17618.26,19796.69,0,0,0,2,2178.43],[5,0,4,3,44,38,6,1,83922.91,35,3,1,38,83922.91,7,17704.63,6052.48,31,409,52,37,0,37,37,26660.96,28170.52,0,0,0,2,1493.67],[5,0,4,4,41,39,2,0,83440.94,39,0,0,39,83440.94,2,4452.74,1516.03,37,1016,114,39,3,39,39,28054.87,28054.87,0,0,0,0,0],[5,0,4,5,25,24,1,0,55615.79,24,0,0,24,55615.79,1,2144.37,809.34,23,325,27,24,0,24,24,19214.08,19214.08,0,0,0,0,0],[5,0,4,6,26,26,0,0,54030.91,26,0,0,26,54030.91,0,0,0,26,337,48,26,0,26,26,18582.27,18582.27,0,0,0,0,0],[5,0,4,7,23,22,1,0,37337.07,22,0,0,22,37337.07,3,5873.61,2022.53,19,272,82,22,1,22,22,11858.75,12645.56,0,0,0,2,786.81],[5,0,4,8,35,32,3,1,79490.24,28,4,2,32,79490.24,4,10297.46,3593.65,28,384,59,31,0,31,31,26169.61,26169.61,0,0,0,0,0],[5,0,4,9,35,31,4,0,68861.76,29,2,1,29,63299.08,6,14140.61,4699.27,23,314,26,31,0,31,29,18914.49,21218.09,2,5562.68,68861.76,3,2298.8],[5,0,4,10,33,30,3,0,65840.53,28,2,1,30,65840.53,5,11912.48,4150.6,25,369,107,30,0,30,30,20569.46,22470.45,0,0,65840.53,3,1866.89],[5,0,4,11,29,28,1,0,59854.26,23,5,3,27,57689.14,2,3054.51,1032.47,25,350,44,28,0,28,26,19075.52,19075.52,2,4094.44,59854.26,0,0],[5,0,5,0,42,40,2,0,3703.47,37,3,0,40,3703.47,4,308.44,110.08,36,617,20,40,1,40,40,1195.73,1255.21,0,0,0,2,56.76],[5,0,5,1,36,36,0,0,3327.96,35,1,1,36,3327.96,0,0,0,36,675,29,36,2,36,36,1138.08,1140.48,0,0,0,0,0],[5,0,5,2,27,26,1,1,2397.55,25,1,0,26,2397.55,3,258.31,86.7,23,324,53,25,0,25,25,762.48,793.13,0,0,0,1,30.65],[5,0,5,3,35,32,3,0,3107.35,31,1,1,32,3107.35,3,300.76,98.28,29,435,32,32,0,32,32,1028.62,1060.8,0,0,0,1,32.18],[5,0,5,4,39,37,2,0,3519.62,36,1,1,37,3519.62,4,452.86,148.66,33,496,75,37,2,37,37,1107.52,1191.93,0,0,0,2,84.41],[5,0,5,5,39,37,2,1,3436.75,34,3,1,37,3436.75,3,281.45,92.18,34,532,51,36,1,36,36,1140.91,1140.91,0,0,0,0,0],[5,0,5,6,35,34,1,0,3103.56,33,1,0,34,3103.56,1,85.3,31.4,33,676,96,34,1,34,34,1074.99,1074.99,0,0,0,0,0],[5,0,5,7,29,28,1,0,2575.87,26,2,1,28,2575.87,1,91.27,30.27,27,375,90,28,0,28,28,830.81,861.08,0,0,0,1,30.27],[5,0,5,8,39,37,2,3,3540.24,37,0,0,37,3540.24,5,503.53,181.14,32,512,74,34,0,34,34,1047.48,1082.47,0,0,0,1,34.99],[5,0,5,9,19,19,0,0,1797.18,19,0,0,19,1797.18,0,0,0,19,277,13,19,1,19,19,619.4,619.4,0,0,1797.18,0,0],[5,0,5,10,34,33,1,2,3323.12,33,0,0,33,3323.12,4,407.89,137.7,29,413,21,31,0,31,31,1023.93,1052.17,0,0,3087.93,1,28.24],[5,0,5,11,35,34,1,0,3290.44,32,2,0,34,3290.44,3,301.23,99.88,31,414,26,34,0,34,31,1010.37,1010.37,3,301.23,3290.44,0,0],[5,0,6,0,20,20,0,1,158248.63,19,1,0,20,158248.63,1,1713.2,585.85,19,254,55,19,0,19,19,53631.25,53631.25,0,0,0,0,0],[5,0,6,1,14,12,2,0,109774.73,12,0,0,12,109774.73,2,2193.46,793.0,10,145,33,12,0,12,12,38443.65,38443.65,0,0,0,0,0],[5,0,6,2,14,14,0,1,119878.59,14,0,0,14,119878.59,2,15172.84,5107.39,12,178,31,13,1,13,13,35763.54,36301.71,0,0,0,1,538.17],[5,0,6,3,20,19,1,0,238929.9,19,0,0,19,238929.9,1,10529.49,3636.09,18,285,36,19,1,19,19,80282.29,80282.29,0,0,0,0,0],[5,0,6,4,16,15,1,1,180959.86,13,2,1,15,180959.86,2,27851.9,9056.87,13,202,34,14,1,14,14,50892.2,50892.2,0,0,0,0,0],[5,0,6,5,18,17,1,0,97841.6,17,0,0,17,97841.6,1,1518.41,492.75,16,223,25,17,0,17,17,34146.77,34146.77,0,0,0,0,0],[5,0,6,6,18,16,2,0,88611.82,16,0,0,16,88611.82,3,38358.67,12390.04,13,228,86,16,1,16,16,17781.17,29528.09,0,0,0,2,11746.92],[5,0,6,7,22,22,0,1,137025.59,21,1,0,21,135224.13,3,4438.26,1394.23,18,278,63,21,2,21,20,44858.07,45719.41,1,1801.46,0,2,861.34],[5,0,6,8,22,20,2,1,334374.56,19,1,1,20,334374.56,4,77971.5,26642.3,16,221,33,19,1,19,19,92550.45,102267.46,0,0,0,1,9717.01],[5,0,6,9,12,12,0,0,111174.34,12,0,0,12,111174.34,0,0,0,12,150,32,12,0,12,12,38510.21,38510.21,0,0,111174.34,0,0],[5,0,6,10,23,23,0,0,289843.28,21,2,2,23,289843.28,0,0,0,23,353,66,23,0,23,23,96056.84,96056.84,0,0,289843.28,0,0],[5,0,6,11,12,12,0,0,88315.19,11,1,0,12,88315.19,1,20838.92,6876.35,11,138,22,12,0,12,11,23325.11,23325.11,1,20838.92,88315.19,0,0],[5,0,7,0,40,39,1,1,122809.15,35,4,3,39,122809.15,2,8695.54,2897.34,37,566,70,38,0,38,38,39085.28,39231.67,0,0,0,0,0],[5,0,7,1,25,24,1,0,81403.01,24,0,0,24,81403.01,2,4825.32,1692.48,22,428,60,24,3,24,24,26931.08,27036.44,0,0,0,1,105.36],[5,0,7,2,24,24,0,1,82334.53,22,2,0,24,82334.53,1,4981.94,1691.44,23,390,75,23,1,23,23,26489.86,26501.84,0,0,0,0,0],[5,0,7,3,33,32,1,1,85126.35,31,1,1,32,85126.35,3,11207.73,3777.62,29,386,63,31,0,31,31,26167.09,27412.89,0,0,0,1,1245.8],[5,0,7,4,24,21,3,0,72414.52,20,1,0,21,72414.52,3,7821.2,2778.98,18,217,21,21,0,21,21,24588.79,24588.79,0,0,0,0,0],[5,0,7,5,19,18,1,0,65209.56,18,0,0,18,65209.56,1,4380.54,1600.4,17,272,52,18,1,18,18,22181.33,22181.33,0,0,0,0,0],[5,0,7,6,28,26,2,0,84295.57,22,4,2,25,83982.36,2,8742.93,2931.82,23,332,75,26,1,26,25,27163.85,28516.53,1,313.21,0,1,1352.68],[5,0,7,7,33,29,4,1,87195.98,28,1,1,29,87195.98,6,10818.6,3645.1,23,353,36,28,2,28,28,26246.19,29525.4,0,0,0,3,3279.21],[5,0,7,8,28,26,2,0,93760.51,25,1,0,25,90380.32,3,16919.42,5931.46,22,300,52,26,2,26,25,26807.55,31024.03,1,3380.19,0,2,4216.48],[5,0,7,9,25,24,1,0,78381.13,23,1,1,22,71722.3,1,4511.94,1455.97,21,259,28,24,2,24,22,23026.84,24482.81,2,6658.83,72083.43,1,1455.97],[5,0,7,10,35,33,2,0,112205.16,31,2,1,32,107929.94,4,18016.45,6369.42,28,452,31,33,2,33,32,33541.0,36932.27,1,4275.22,112205.16,2,3391.27],[5,0,7,11,20,19,1,0,48429.11,19,0,0,19,48429.11,2,3701.35,1175.66,17,226,14,19,0,19,17,15474.91,15474.91,2,3701.35,48429.11,0,0],[5,1,0,0,15,15,0,2,5016.1,15,0,0,15,5016.1,2,783.49,269.2,13,211,14,13,0,13,13,1410.71,1410.71,0,0,0,0,0],[5,1,0,1,11,10,1,0,2874.01,10,0,0,10,2874.01,2,690.86,237.85,8,122,34,10,1,10,10,750.14,987.99,0,0,0,2,237.85],[5,1,0,2,14,13,1,1,4214.38,13,0,0,13,4214.38,2,731.23,250.47,11,180,21,12,1,12,12,1372.82,1372.82,0,0,0,0,0],[5,1,0,3,19,19,0,0,7021.24,19,0,0,19,7021.24,1,436.73,149.1,18,260,15,19,0,19,19,2212.44,2361.54,0,0,0,1,149.1],[5,1,0,4,13,13,0,0,4163.65,13,0,0,13,4163.65,0,0,0,13,176,57,13,0,13,13,1434.09,1434.09,0,0,0,0,0],[5,1,0,5,17,16,1,0,4911.52,15,1,0,16,4911.52,1,245.77,82.8,15,235,74,16,0,16,16,1561.05,1643.85,0,0,0,1,82.8],[5,1,0,6,14,14,0,0,4054.42,14,0,0,14,4054.42,0,0,0,14,222,17,14,0,14,14,1391.77,1391.77,0,0,0,0,0],[5,1,0,7,15,15,0,1,4079.02,15,0,0,15,4079.02,1,287.84,99.14,14,189,22,14,0,14,14,1254.85,1254.85,0,0,0,0,0],[5,1,0,8,17,15,2,1,3918.89,15,0,0,15,3918.89,3,649.49,223.02,12,218,55,14,1,14,14,1173.47,1262.89,0,0,0,1,89.42],[5,1,0,9,15,15,0,0,5042.87,14,1,0,14,4739.08,0,0,0,14,267,33,15,3,15,14,1633.21,1633.21,1,303.79,4759.34,0,0],[5,1,0,10,13,13,0,0,3960.51,13,0,0,12,3638.18,0,0,0,12,161,20,13,1,13,12,1266.17,1266.17,1,322.33,3960.51,0,0],[5,1,0,11,12,11,1,0,2964.59,11,0,0,11,2964.59,1,194.39,67.81,10,122,14,11,0,11,11,1019.12,1019.12,0,0,2964.59,0,0],[5,1,1,0,27,25,2,0,21472.7,23,2,1,25,21472.7,2,909.62,302.17,23,378,92,25,2,25,25,7236.58,7236.58,0,0,0,0,0],[5,1,1,1,25,23,2,0,16707.03,22,1,0,23,16707.03,5,3556.48,1220.97,18,256,40,23,1,23,23,4557.32,5610.32,0,0,0,3,1053.0],[5,1,1,2,20,19,1,0,15585.54,18,1,1,19,15585.54,1,392.37,138.87,18,255,28,19,1,19,19,5345.83,5345.83,0,0,0,0,0],[5,1,1,3,26,25,1,0,16616.59,23,2,2,25,16616.59,1,1375.76,455.44,24,555,77,25,2,25,25,5165.6,5621.04,0,0,0,1,455.44],[5,1,1,4,16,16,0,0,9467.54,16,0,0,16,9467.54,0,0,0,16,237,17,16,1,16,16,3251.29,3251.29,0,0,0,0,0],[5,1,1,5,29,27,2,0,19738.96,26,1,0,27,19738.96,2,2001.9,685.76,25,371,36,27,0,27,27,6213.3,6745.65,0,0,0,1,532.35],[5,1,1,6,19,19,0,0,9459.94,17,2,1,19,9459.94,0,0,0,19,278,24,19,0,19,19,3212.24,3212.24,0,0,0,0,0],[5,1,1,7,24,22,2,0,17914.81,22,0,0,22,17914.81,4,5149.32,1725.81,18,258,29,22,0,22,22,5188.38,6052.72,0,0,0,2,864.34],[5,1,1,8,25,24,1,0,20278.92,24,0,0,23,18920.08,1,149.98,54.74,22,285,58,24,0,24,23,6458.21,6458.21,1,1358.84,0,0,0],[5,1,1,9,31,31,0,2,21416.74,30,1,0,31,21416.74,2,2031.36,653.4,29,401,47,29,0,29,29,6316.47,6316.47,0,0,19385.38,0,0],[5,1,1,10,21,20,1,0,14829.86,19,1,1,19,14618.01,2,1699.1,606.81,17,246,38,20,1,20,19,4436.09,5019.97,1,211.85,14829.86,1,550.33],[5,1,1,11,20,20,0,0,8488.15,19,1,0,20,8488.15,1,187.83,61.89,19,281,33,20,0,20,19,2867.57,2867.57,1,187.83,8488.15,0,0],[5,1,2,0,22,20,2,0,49078.77,19,1,0,20,49078.77,3,1179.42,405.21,17,237,50,20,0,20,20,16961.55,17082.69,0,0,0,1,121.14],[5,1,2,1,25,24,1,0,55817.11,24,0,0,24,55817.11,1,356.82,119.97,23,348,44,24,0,24,24,18977.6,18977.6,0,0,0,0,0],[5,1,2,2,23,20,3,1,37796.38,19,1,0,20,37796.38,4,13088.13,4595.23,16,210,100,19,0,19,19,12484.49,12585.19,0,0,0,1,100.7],[5,1,2,3,27,27,0,1,62804.75,26,1,1,27,62804.75,2,7409.76,2513.11,25,381,135,26,1,26,26,18337.06,20704.14,0,0,0,1,2367.08],[5,1,2,4,24,24,0,0,43591.87,23,1,1,24,43591.87,1,5667.79,1951.36,23,319,64,24,2,24,24,12533.96,14485.32,0,0,0,1,1951.36],[5,1,2,5,17,17,0,0,45234.51,16,1,0,17,45234.51,0,0,0,17,269,31,17,1,17,17,15513.74,15513.74,0,0,0,0,0],[5,1,2,6,24,21,3,0,38549.91,21,0,0,21,38549.91,3,1005.31,329.34,18,278,98,21,1,21,21,12875.54,12981.01,0,0,0,1,105.47],[5,1,2,7,25,24,1,0,67639.42,24,0,0,24,67639.42,1,481.82,162.3,23,324,39,24,0,24,24,23508.71,23508.71,0,0,0,0,0],[5,1,2,8,26,23,3,0,75167.56,23,0,0,23,75167.56,3,7703.47,2678.95,20,320,20,23,0,23,23,26187.85,26187.85,0,0,0,0,0],[5,1,2,9,17,16,1,0,69303.37,14,2,2,15,60946.31,1,5649.9,2066.61,14,197,55,16,1,16,15,21162.32,21162.32,1,8357.06,69303.37,0,0],[5,1,2,10,27,23,4,1,71561.43,20,3,3,23,71561.43,5,20509.57,6707.44,18,284,38,22,0,22,21,22789.3,22789.3,1,6536.71,71198.1,0,0],[5,1,2,11,16,16,0,0,43061.1,15,1,0,16,43061.1,0,0,0,16,181,25,16,0,16,16,14597.67,14597.67,0,0,43061.1,0,0],[5,1,3,0,36,35,1,0,8805.48,33,2,1,35,8805.48,2,451.56,151.21,33,628,55,35,1,35,35,2865.87,2955.25,0,0,0,1,89.38],[5,1,3,1,49,45,4,1,11174.72,44,1,0,45,11174.72,5,1248.82,423.1,40,578,65,44,1,44,44,3651.9,3740.7,0,0,0,1,88.8],[5,1,3,2,44,41,3,0,9605.49,38,3,2,41,9605.49,3,712.15,244.78,38,532,33,41,0,41,41,3183.92,3290.68,0,0,0,1,101.46],[5,1,3,3,44,42,2,0,11017.26,41,1,0,42,11017.26,2,564.81,199.8,40,759,91,42,1,42,42,3595.3,3795.1,0,0,0,2,199.8],[5,1,3,4,39,37,2,0,9297.25,36,1,1,37,9297.25,2,605.0,202.06,35,557,127,37,1,37,37,3142.67,3144.71,0,0,0,0,0],[5,1,3,5,55,54,1,1,13802.76,52,2,1,53,13612.4,2,512.96,163.18,51,904,52,53,3,53,52,4518.92,4528.07,1,190.36,0,0,0],[5,1,3,6,46,42,4,1,10994.01,39,3,2,42,10994.01,6,1574.65,534.36,36,678,55,41,4,41,41,3403.35,3609.46,0,0,0,2,203.01],[5,1,3,7,47,44,3,1,11140.65,41,3,1,43,10877.23,4,1048.16,344.34,39,587,75,43,3,43,42,3613.2,3613.2,1,263.42,0,0,0],[5,1,3,8,49,47,2,2,12398.75,47,0,0,47,12398.75,6,1722.49,582.53,41,571,103,45,1,45,45,3760.07,3922.21,0,0,0,2,162.14],[5,1,3,9,35,35,0,0,8945.11,32,3,0,34,8700.96,0,0,0,34,447,100,35,1,35,34,2984.41,2984.41,1,244.15,8189.49,0,0],[5,1,3,10,49,45,4,0,11379.73,44,1,1,44,11109.85,4,1088.89,372.04,40,588,114,45,2,45,43,3511.41,3694.11,2,524.98,11379.73,2,182.7],[5,1,3,11,48,47,1,0,11940.51,42,5,2,46,11695.85,4,999.85,350.2,42,639,130,47,2,47,42,3679.65,3679.65,5,1244.51,11940.51,0,0]],"den":[[0,0,4,0,9,1,2449.58,1046.1],[0,0,4,0,1,1,2205.19,991.65],[0,0,4,0,0,1,1159.68,539.1],[0,0,4,1,6,1,1982.48,941.42],[0,0,4,1,8,1,1463.48,644.04],[0,0,4,2,10,1,1215.95,522.69],[0,0,4,2,4,1,3074.85,1381.19],[0,0,4,2,5,1,1427.6,731.52],[0,0,4,2,0,1,1917.29,908.85],[0,0,4,3,1,1,1236.25,607.91],[0,0,4,4,9,1,1106.33,568.48],[0,0,4,5,3,1,2087.56,1015.42],[0,0,4,5,4,1,3958.0,1871.12],[0,0,4,5,5,1,1158.53,571.54],[0,0,4,5,6,1,1404.52,685.11],[0,0,4,6,2,1,2853.4,1430.52],[0,0,4,6,3,1,1373.57,677.44],[0,0,4,6,5,1,1206.24,607.05],[0,0,4,6,6,1,1955.93,1031.76],[0,0,4,7,9,1,1173.61,549.71],[0,0,4,7,2,1,1840.2,865.98],[0,0,4,7,3,1,1974.26,979.28],[0,0,4,7,0,2,3186.7,1616.3],[0,0,4,8,1,1,1133.65,543.31],[0,0,4,9,0,1,1868.97,926.18],[0,0,4,10,2,2,5975.48,2842.61],[0,0,4,10,6,1,1825.25,924.35],[0,0,4,10,8,1,3092.41,1432.71],[0,0,5,0,3,1,99.86,48.1],[0,0,5,0,5,1,75.75,36.25],[0,0,5,1,5,1,72.19,35.78],[0,0,5,2,8,1,79.99,38.32],[0,0,5,3,9,1,125.63,64.76],[0,0,5,3,4,1,98.84,46.55],[0,0,5,3,5,1,84.12,41.24],[0,0,5,4,9,1,108.23,53.92],[0,0,5,5,9,1,105.81,54.85],[0,0,5,5,3,1,85.66,41.23],[0,0,5,5,5,2,176.09,85.7],[0,0,5,6,3,1,91.68,43.02],[0,0,5,6,8,1,96.52,48.75],[0,0,5,7,0,2,190.32,93.55],[0,0,5,8,3,3,252.66,127.56],[0,0,5,8,4,2,201.52,99.33],[0,0,5,9,3,2,172.74,84.6],[0,0,5,9,4,1,70.05,34.65],[0,0,5,9,6,1,101.58,45.27],[0,0,5,11,6,1,66.69,29.37],[0,0,6,0,9,1,28022.82,12517.04],[0,0,6,0,10,1,1783.31,871.35],[0,0,6,0,5,2,26767.32,13760.58],[0,0,6,3,10,1,11337.73,5816.36],[0,0,6,4,10,2,21180.87,10831.9],[0,0,6,4,5,1,36465.9,18362.57],[0,0,6,4,6,1,680.07,321.83],[0,0,6,5,3,1,20350.88,10023.75],[0,0,6,5,4,1,20350.88,10023.75],[0,0,6,6,10,3,105123.54,51361.26],[0,0,6,7,3,1,1788.09,804.24],[0,0,6,7,10,1,1597.27,797.06],[0,0,6,7,5,1,759.15,378.08],[0,0,6,7,6,1,22298.88,10745.71],[0,0,6,7,0,1,1557.58,783.35],[0,0,6,8,10,1,17598.89,8417.71],[0,0,6,8,0,1,823.75,397.12],[0,0,6,9,10,1,1568.77,824.74],[0,0,6,10,10,1,11239.83,5240.93],[0,0,6,11,10,1,21019.08,9985.66],[0,0,6,11,4,1,24199.57,11179.72],[0,0,6,11,0,1,851.75,393.16],[0,0,7,0,10,2,10447.92,5127.47],[0,0,7,1,9,1,319.28,152.3],[0,0,7,1,6,1,3793.91,1944.22],[0,0,7,2,3,1,4715.09,2183.13],[0,0,7,2,0,1,3967.9,1980.08],[0,0,7,2,8,1,3894.06,1764.08],[0,0,7,3,1,1,3350.11,1751.33],[0,0,7,3,3,1,314.55,152.32],[0,0,7,3,4,1,5394.97,2540.81],[0,0,7,3,5,2,6112.46,2926.21],[0,0,7,4,10,2,8455.58,4131.11],[0,0,7,4,4,1,4548.94,2211.53],[0,0,7,5,9,1,5515.0,2718.77],[0,0,7,5,5,1,263.53,127.3],[0,0,7,5,6,1,3283.3,1453.51],[0,0,7,5,0,2,8026.13,4007.62],[0,0,7,6,1,1,290.77,140.82],[0,0,7,6,3,1,3696.48,1867.83],[0,0,7,6,10,1,5004.14,2458.86],[0,0,7,6,5,1,4190.66,2005.95],[0,0,7,6,6,1,4251.86,2220.94],[0,0,7,7,1,1,3345.35,1717.35],[0,0,7,7,10,1,5450.72,2732.68],[0,0,7,8,10,2,7493.7,3480.15],[0,0,7,8,4,1,6596.58,2947.83],[0,0,7,9,7,1,3989.59,1872.47],[0,0,7,10,1,1,6094.21,2817.07],[0,0,7,10,0,1,4523.87,2094.32],[0,1,0,0,5,1,276.92,132.6],[0,1,0,0,0,1,233.68,112.79],[0,1,0,1,1,2,589.5,270.19],[0,1,0,1,8,1,201.87,101.66],[0,1,0,2,3,1,497.3,254.5],[0,1,0,3,10,1,315.96,158.29],[0,1,0,3,4,1,331.19,149.07],[0,1,0,3,0,1,398.08,192.16],[0,1,0,3,7,1,313.4,161.52],[0,1,0,4,3,1,426.98,212.47],[0,1,0,4,10,1,248.49,103.24],[0,1,0,4,6,1,276.83,120.63],[0,1,0,4,0,1,273.77,126.7],[0,1,0,5,5,1,389.15,188.03],[0,1,0,10,3,1,396.55,185.63],[0,1,0,11,10,1,362.43,165.58],[0,1,1,0,3,1,345.07,166.27],[0,1,1,0,4,1,1690.01,903.94],[0,1,1,0,6,1,179.02,86.21],[0,1,1,1,9,1,1178.61,599.67],[0,1,1,1,10,3,4355.32,2127.45],[0,1,1,1,6,2,1377.1,614.54],[0,1,1,2,1,1,196.97,105.33],[0,1,1,2,2,1,1451.28,775.32],[0,1,1,2,3,2,325.38,154.94],[0,1,1,2,5,1,1471.23,694.01],[0,1,1,2,0,1,1430.37,705.26],[0,1,1,3,3,1,125.13,56.41],[0,1,1,3,10,1,182.81,89.44],[0,1,1,3,4,1,419.43,203.39],[0,1,1,3,8,1,151.48,70.88],[0,1,1,4,2,1,348.35,157.11],[0,1,1,4,10,2,2439.61,1114.06],[0,1,1,4,4,1,432.36,211.16],[0,1,1,4,7,1,1715.48,852.61],[0,1,1,5,10,1,1233.4,566.25],[0,1,1,5,4,1,157.42,74.06],[0,1,1,6,3,1,1453.53,750.22],[0,1,1,6,5,1,405.46,193.11],[0,1,1,6,0,1,477.13,241.27],[0,1,2,0,3,1,6682.89,2935.52],[0,1,2,0,10,1,470.9,224.63],[0,1,2,0,4,1,6682.89,2935.52],[0,1,2,0,7,1,384.22,169.43],[0,1,2,1,1,1,349.94,188.49],[0,1,2,1,3,2,736.45,340.75],[0,1,2,1,10,2,12325.27,6001.92],[0,1,2,2,3,1,353.94,174.32],[0,1,2,2,10,1,6687.37,3217.74],[0,1,2,2,0,1,295.52,140.09],[0,1,2,3,1,1,263.19,136.58],[0,1,2,3,10,1,8381.41,4039.92],[0,1,2,4,10,1,8152.67,3872.32],[0,1,2,4,6,1,458.47,199.44],[0,1,2,5,2,1,412.63,204.56],[0,1,2,5,10,1,6569.92,3387.91],[0,1,2,5,4,1,273.36,128.84],[0,1,2,6,3,1,324.42,157.36],[0,1,2,6,10,1,7083.51,3480.96],[0,1,2,6,0,1,427.16,196.96],[0,1,2,7,10,1,6433.25,2943.41],[0,1,2,7,5,1,342.77,160.22],[0,1,2,7,0,1,275.56,127.77],[0,1,2,8,10,2,14731.46,7041.32],[0,1,2,8,4,1,8093.04,3900.55],[0,1,2,8,6,1,321.87,148.66],[0,1,2,9,9,1,406.65,178.77],[0,1,2,9,10,1,6969.13,3182.09],[0,1,2,10,3,1,435.0,219.03],[0,1,2,10,0,1,291.64,142.29],[0,1,2,11,4,1,400.95,208.41],[0,1,3,0,1,1,265.06,123.99],[0,1,3,0,3,1,190.54,91.05],[0,1,3,0,5,1,228.95,114.67],[0,1,3,1,1,1,336.05,159.64],[0,1,3,1,4,1,391.32,185.82],[0,1,3,1,5,1,211.96,98.08],[0,1,3,2,2,1,276.86,130.79],[0,1,3,2,5,2,381.92,186.0],[0,1,3,2,6,1,175.99,87.91],[0,1,3,3,3,2,504.93,231.42],[0,1,3,3,4,1,231.62,104.69],[0,1,3,3,5,1,156.75,73.56],[0,1,3,3,0,1,304.57,145.89],[0,1,3,4,3,1,376.29,187.78],[0,1,3,4,4,2,504.03,249.41],[0,1,3,4,5,1,213.06,102.57],[0,1,3,4,6,2,457.32,230.82],[0,1,3,5,9,1,349.01,174.21],[0,1,3,6,9,1,189.01,96.35],[0,1,3,6,10,1,264.1,133.6],[0,1,3,6,6,1,262.17,120.18],[0,1,3,7,0,1,204.3,101.71],[0,1,3,8,3,1,233.25,112.79],[0,1,3,8,4,1,274.17,152.39],[0,1,3,9,9,1,161.1,71.61],[0,1,3,9,0,1,317.03,146.59],[0,1,3,10,1,2,531.83,268.31],[0,1,3,10,3,2,380.14,186.16],[0,1,3,10,0,1,264.59,125.57],[0,1,3,11,4,2,375.08,174.36],[1,0,4,0,3,1,1672.2,960.38],[1,0,4,0,4,1,1672.2,960.38],[1,0,4,0,0,1,1185.9,691.5],[1,0,4,1,1,2,4246.12,2317.54],[1,0,4,1,0,1,2412.53,1308.9],[1,0,4,2,10,1,3193.16,1697.13],[1,0,4,2,0,1,1962.66,1198.74],[1,0,4,3,9,1,1359.34,807.55],[1,0,4,3,3,1,1359.34,807.55],[1,0,4,3,4,1,2053.88,1198.33],[1,0,4,4,2,1,2115.15,1207.81],[1,0,4,4,6,1,1788.61,1029.82],[1,0,4,4,0,1,2114.97,1184.84],[1,0,4,5,0,1,1231.45,650.59],[1,0,4,6,1,1,3075.31,1592.83],[1,0,4,6,10,1,1264.07,687.22],[1,0,4,6,8,1,1112.97,651.73],[1,0,4,7,1,1,3118.2,1827.44],[1,0,4,7,6,1,3958.4,2310.14],[1,0,4,7,0,1,2187.46,1221.95],[1,0,4,7,7,1,1356.01,733.59],[1,0,4,8,3,1,2492.69,1318.27],[1,0,4,8,6,1,800.08,412.72],[1,0,4,10,1,1,3422.89,1912.49],[1,0,4,10,6,1,1203.83,672.84],[1,0,5,0,1,1,83.9,44.41],[1,0,5,0,3,1,81.02,46.21],[1,0,5,0,4,1,122.52,59.68],[1,0,5,0,6,2,154.24,87.85],[1,0,5,1,1,1,79.98,42.81],[1,0,5,1,4,2,183.27,99.76],[1,0,5,1,5,1,118.53,67.73],[1,0,5,1,6,1,108.32,55.77],[1,0,5,1,8,1,103.22,55.93],[1,0,5,2,3,2,187.07,97.41],[1,0,5,2,5,2,181.82,100.78],[1,0,5,2,8,1,108.19,62.18],[1,0,5,3,1,1,106.21,63.09],[1,0,5,3,4,1,97.98,55.16],[1,0,5,3,6,1,89.01,48.89],[1,0,5,4,0,1,92.17,51.04],[1,0,5,5,1,1,115.01,60.26],[1,0,5,5,3,1,105.82,55.25],[1,0,5,5,4,1,136.2,71.21],[1,0,5,6,1,2,176.4,95.12],[1,0,5,7,3,1,80.24,46.2],[1,0,5,7,10,1,86.81,48.04],[1,0,5,7,7,1,67.3,32.96],[1,0,5,8,1,1,101.63,54.19],[1,0,5,8,4,1,86.5,44.53],[1,0,5,9,9,1,72.1,40.25],[1,0,5,9,1,1,122.36,67.11],[1,0,5,10,7,1,86.68,47.46],[1,0,6,0,10,1,1719.5,924.69],[1,0,6,0,6,1,20496.41,11248.14],[1,0,6,1,3,1,751.38,425.46],[1,0,6,1,6,1,771.22,423.08],[1,0,6,2,10,1,1370.29,704.77],[1,0,6,2,4,2,14005.78,7846.42],[1,0,6,4,5,1,23058.1,13133.51],[1,0,6,5,1,1,727.49,397.96],[1,0,6,5,2,1,1776.89,988.96],[1,0,6,6,3,1,1431.65,820.17],[1,0,6,6,10,1,22705.3,12384.95],[1,0,6,7,3,2,1508.08,870.52],[1,0,6,9,8,1,945.46,539.26],[1,0,6,10,1,1,765.54,431.06],[1,0,6,10,6,1,26685.48,14826.06],[1,0,7,0,2,2,7605.52,4061.87],[1,0,7,0,7,1,4827.82,2786.65],[1,0,7,1,10,2,8691.03,4841.66],[1,0,7,1,5,2,11462.87,6684.85],[1,0,7,1,0,1,3128.36,1897.98],[1,0,7,2,2,1,4961.9,2610.31],[1,0,7,2,10,2,8799.92,4991.7],[1,0,7,3,10,1,4416.68,2415.92],[1,0,7,3,4,1,4960.09,2841.34],[1,0,7,3,7,1,5761.49,3131.54],[1,0,7,5,9,1,4138.73,2395.83],[1,0,7,5,10,3,11804.1,6478.42],[1,0,7,5,6,1,372.12,194.64],[1,0,7,6,3,2,4290.7,2364.0],[1,0,7,6,8,1,3975.73,2186.42],[1,0,7,7,9,1,5344.85,2980.66],[1,0,7,7,10,3,17896.34,9882.05],[1,0,7,8,3,2,5326.3,2906.33],[1,0,7,8,10,2,7576.34,4113.06],[1,0,7,8,6,2,4282.21,2369.31],[1,0,7,8,0,1,4530.13,2378.72],[1,0,7,9,10,3,16064.54,9036.24],[1,0,7,10,10,1,3827.1,2109.79],[1,0,7,10,4,1,5007.28,2458.24],[1,0,7,11,0,1,288.05,168.31],[1,1,0,0,1,1,226.67,116.29],[1,1,0,0,3,1,326.66,178.47],[1,1,0,0,10,1,244.28,128.39],[1,1,0,1,10,1,319.33,169.39],[1,1,0,1,6,1,402.68,217.39],[1,1,0,2,4,1,264.77,141.65],[1,1,0,2,6,1,254.62,133.32],[1,1,0,3,3,1,292.47,169.76],[1,1,0,3,4,1,202.18,108.64],[1,1,0,4,6,1,250.89,144.49],[1,1,0,5,9,1,223.82,120.31],[1,1,0,5,0,1,196.79,107.35],[1,1,0,6,3,1,256.26,133.57],[1,1,0,6,10,1,265.32,143.87],[1,1,0,7,2,1,208.48,125.47],[1,1,0,8,1,1,285.21,166.48],[1,1,0,8,3,1,171.12,105.67],[1,1,0,8,4,1,207.29,112.49],[1,1,0,9,3,1,262.33,139.23],[1,1,0,10,10,2,508.13,280.96],[1,1,0,10,6,1,268.33,140.28],[1,1,1,0,1,1,368.21,197.44],[1,1,1,0,10,1,1802.48,1104.0],[1,1,1,0,0,1,172.45,91.11],[1,1,1,1,5,1,1420.21,757.41],[1,1,1,2,3,1,640.33,354.43],[1,1,1,3,10,1,1481.44,799.41],[1,1,1,3,4,1,1344.99,699.96],[1,1,1,3,5,1,336.37,181.79],[1,1,1,4,2,1,1454.11,835.37],[1,1,1,4,10,1,1409.58,749.3],[1,1,1,5,1,1,195.2,103.2],[1,1,1,5,0,1,396.46,231.94],[1,1,1,7,3,1,386.63,207.75],[1,1,1,7,10,1,1372.21,852.37],[1,1,1,8,1,1,154.92,88.49],[1,1,1,9,3,2,558.55,301.32],[1,1,1,10,1,1,1629.0,906.52],[1,1,1,10,8,1,389.75,201.22],[1,1,1,11,2,1,1372.61,770.05],[1,1,2,0,1,1,381.98,214.95],[1,1,2,0,10,1,6771.58,3832.74],[1,1,2,0,8,1,409.96,228.69],[1,1,2,1,4,1,373.34,206.99],[1,1,2,1,8,2,617.87,329.09],[1,1,2,2,10,2,11547.2,6304.79],[1,1,2,2,5,1,7307.97,3747.8],[1,1,2,3,3,1,5706.93,3059.49],[1,1,2,3,10,1,6260.44,3173.89],[1,1,2,3,6,2,6371.22,3221.72],[1,1,2,4,1,1,400.48,218.24],[1,1,2,4,10,2,11756.25,6571.68],[1,1,2,5,3,1,357.73,206.33],[1,1,2,6,1,1,354.53,215.37],[1,1,2,6,7,1,407.83,241.84],[1,1,2,7,10,1,6686.76,3408.86],[1,1,2,8,1,1,424.27,212.29],[1,1,2,8,2,2,7185.07,3980.67],[1,1,2,10,2,1,7457.73,4204.59],[1,1,2,10,3,1,374.91,193.4],[1,1,2,10,10,2,14905.74,7903.93],[1,1,2,10,8,1,7430.5,4286.88],[1,1,3,0,9,1,358.75,196.9],[1,1,3,0,1,1,315.38,171.1],[1,1,3,0,2,1,294.06,173.77],[1,1,3,0,0,1,231.37,123.42],[1,1,3,1,1,1,268.13,158.52],[1,1,3,1,10,1,301.81,155.56],[1,1,3,1,5,2,446.19,243.53],[1,1,3,1,0,1,244.37,126.73],[1,1,3,2,9,1,235.64,123.16],[1,1,3,2,10,1,262.69,134.62],[1,1,3,2,0,1,286.83,150.94],[1,1,3,3,2,1,287.36,145.77],[1,1,3,3,3,2,431.37,240.72],[1,1,3,3,4,1,229.14,138.22],[1,1,3,4,9,1,176.0,101.43],[1,1,3,4,1,1,210.77,112.18],[1,1,3,4,2,1,168.06,88.33],[1,1,3,4,3,1,204.62,117.54],[1,1,3,4,4,1,202.77,120.84],[1,1,3,4,6,1,254.92,140.34],[1,1,3,4,0,1,230.48,131.58],[1,1,3,5,4,1,372.17,183.37],[1,1,3,5,0,1,268.59,136.88],[1,1,3,6,3,1,252.28,131.69],[1,1,3,6,4,1,233.14,128.44],[1,1,3,7,1,3,787.14,427.57],[1,1,3,8,8,1,288.76,157.44],[1,1,3,9,3,2,512.95,272.37],[1,1,3,10,3,1,215.92,129.3],[1,1,3,10,4,1,303.39,158.76],[1,1,3,10,6,2,634.9,316.96],[1,1,3,11,1,1,261.29,138.55],[1,1,3,11,3,1,261.29,138.55],[1,1,3,11,4,1,284.61,169.93],[2,0,4,0,9,1,1099.35,664.37],[2,0,4,0,4,1,2570.92,1315.29],[2,0,4,2,1,1,3960.89,2134.98],[2,0,4,2,3,1,2119.31,1060.87],[2,0,4,2,5,1,914.78,522.3],[2,0,4,2,0,1,2119.31,1060.87],[2,0,4,3,9,2,2385.56,1344.32],[2,0,4,3,1,1,1022.86,522.1],[2,0,4,3,3,1,1154.23,646.41],[2,0,4,4,1,2,4951.46,2514.43],[2,0,4,4,0,1,2061.28,1064.89],[2,0,4,4,7,1,2196.69,1169.17],[2,0,4,5,6,1,3107.87,1659.39],[2,0,4,5,8,1,3324.95,1716.6],[2,0,4,6,7,1,3747.04,1950.36],[2,0,4,6,8,1,2032.71,1026.78],[2,0,4,8,4,1,1361.74,647.84],[2,0,4,8,0,1,1083.67,567.53],[2,0,4,9,9,1,2118.87,1104.91],[2,0,4,11,6,1,3189.51,1750.29],[2,0,4,11,0,1,4123.17,2410.0],[2,0,5,0,4,1,99.46,54.34],[2,0,5,0,8,1,64.63,31.88],[2,0,5,1,3,1,85.61,45.24],[2,0,5,1,0,1,108.08,58.37],[2,0,5,2,1,1,107.84,53.0],[2,0,5,2,5,1,120.67,57.6],[2,0,5,3,2,1,97.51,53.48],[2,0,5,3,4,1,65.94,36.77],[2,0,5,3,5,2,145.5,75.15],[2,0,5,4,9,1,77.73,41.24],[2,0,5,4,5,1,113.83,63.19],[2,0,5,5,9,1,69.61,39.5],[2,0,5,5,3,1,116.54,58.24],[2,0,5,6,4,1,66.98,35.96],[2,0,5,6,5,1,66.64,36.1],[2,0,5,6,0,1,83.31,44.45],[2,0,5,7,2,1,81.72,41.39],[2,0,5,7,8,1,73.57,41.39],[2,0,5,8,1,1,102.08,50.11],[2,0,5,8,3,1,69.57,35.85],[2,0,5,8,4,1,77.55,42.1],[2,0,5,8,0,1,63.77,36.19],[2,0,5,9,6,1,84.72,46.93],[2,0,5,9,8,1,102.09,54.11],[2,0,5,10,3,1,75.14,39.01],[2,0,5,11,0,1,99.77,49.32],[2,0,5,11,8,1,92.36,44.4],[2,0,6,0,5,1,28904.04,14761.49],[2,0,6,2,2,1,1777.9,886.34],[2,0,6,3,10,3,103203.93,53643.65],[2,0,6,6,10,2,12939.88,6755.57],[2,0,6,7,1,1,1663.41,837.59],[2,0,6,7,2,1,800.48,423.63],[2,0,6,8,10,2,3543.25,1805.05],[2,0,6,9,2,1,25777.25,12646.28],[2,0,6,9,10,1,25820.46,14300.7],[2,0,6,10,3,1,11218.57,5605.47],[2,0,6,10,10,1,1702.2,989.32],[2,0,7,0,10,1,5050.49,2408.91],[2,0,7,0,6,1,361.26,193.96],[2,0,7,1,3,1,3520.61,1769.33],[2,0,7,1,10,1,342.72,173.65],[2,0,7,1,0,1,3769.24,1902.65],[2,0,7,2,5,1,357.23,180.26],[2,0,7,2,6,2,5179.5,2805.46],[2,0,7,3,10,1,4416.56,2508.64],[2,0,7,3,6,1,312.74,169.12],[2,0,7,4,1,1,3479.22,1790.09],[2,0,7,4,10,1,5897.83,2864.81],[2,0,7,4,5,1,3406.23,1641.22],[2,0,7,4,7,2,10794.85,5700.31],[2,0,7,5,5,1,6204.13,2867.72],[2,0,7,5,0,1,3018.42,1509.92],[2,0,7,6,3,1,3996.18,2143.66],[2,0,7,6,10,2,11757.39,5712.55],[2,0,7,7,10,1,5432.76,2890.1],[2,0,7,8,2,1,4441.81,2297.94],[2,0,7,8,10,1,5247.1,2763.69],[2,0,7,8,0,1,4594.79,2312.45],[2,0,7,9,1,1,3309.03,1723.84],[2,0,7,9,10,3,13230.34,6867.8],[2,0,7,9,7,1,3530.46,1901.66],[2,0,7,10,0,1,379.48,173.87],[2,0,7,11,10,1,5550.86,2894.68],[2,0,7,11,4,1,421.57,212.8],[2,0,7,11,0,2,9193.96,4516.78],[2,1,0,1,10,2,477.78,229.91],[2,1,0,2,3,2,565.17,302.48],[2,1,0,2,5,2,593.17,307.21],[2,1,0,2,6,1,288.49,149.1],[2,1,0,2,0,1,429.07,214.16],[2,1,0,4,10,1,272.13,130.76],[2,1,0,4,0,1,233.87,119.68],[2,1,0,6,10,1,287.93,152.26],[2,1,0,9,3,1,321.72,166.78],[2,1,0,9,10,1,321.72,166.78],[2,1,0,10,0,1,259.35,151.85],[2,1,1,3,10,1,1269.09,669.55],[2,1,1,4,3,1,1796.51,900.95],[2,1,1,5,5,1,449.94,230.13],[2,1,1,6,3,1,1574.14,807.39],[2,1,1,6,0,1,1355.49,615.14],[2,1,1,7,1,1,424.8,220.91],[2,1,1,10,1,1,1753.36,930.95],[2,1,1,10,10,1,1505.4,810.35],[2,1,2,0,1,1,258.83,131.7],[2,1,2,0,10,1,6941.22,3606.16],[2,1,2,0,8,1,398.79,211.89],[2,1,2,1,5,1,247.77,117.18],[2,1,2,1,0,2,7088.96,3671.25],[2,1,2,2,7,1,393.57,207.84],[2,1,2,2,8,1,7688.79,4249.93],[2,1,2,3,9,1,5558.89,2663.67],[2,1,2,3,3,1,398.14,209.46],[2,1,2,4,7,1,342.31,190.58],[2,1,2,5,5,2,6375.12,3303.55],[2,1,2,7,10,1,7359.5,4152.94],[2,1,2,8,0,1,440.49,219.71],[2,1,2,8,7,1,424.52,252.96],[2,1,2,9,10,2,13937.96,6915.88],[2,1,2,9,4,1,284.95,167.18],[2,1,2,10,2,1,397.9,231.97],[2,1,3,0,3,1,374.15,197.03],[2,1,3,0,4,1,239.91,125.83],[2,1,3,0,5,1,227.34,101.39],[2,1,3,1,2,1,277.23,151.32],[2,1,3,1,3,2,502.92,264.81],[2,1,3,1,8,1,266.9,146.2],[2,1,3,2,9,1,244.86,125.73],[2,1,3,2,1,1,275.51,162.44],[2,1,3,2,4,1,374.73,183.18],[2,1,3,2,5,2,429.06,218.88],[2,1,3,3,3,1,221.71,120.27],[2,1,3,4,5,1,323.78,182.12],[2,1,3,5,2,1,238.44,132.97],[2,1,3,5,3,1,245.55,125.13],[2,1,3,5,5,1,277.19,153.4],[2,1,3,6,9,1,312.07,162.3],[2,1,3,6,1,1,311.75,163.72],[2,1,3,6,3,1,311.75,163.72],[2,1,3,6,4,1,249.08,122.53],[2,1,3,7,6,1,347.56,181.05],[2,1,3,8,0,1,243.9,115.48],[2,1,3,9,1,1,201.72,109.59],[2,1,3,9,3,1,281.13,147.97],[2,1,3,10,0,1,188.52,97.38],[2,1,3,11,4,1,268.94,132.19],[3,0,4,0,6,2,3755.5,1481.88],[3,0,4,1,1,1,2267.31,838.75],[3,0,4,1,4,1,3921.67,1522.36],[3,0,4,1,5,1,2356.49,796.07],[3,0,4,1,6,1,3191.16,1342.46],[3,0,4,1,7,1,2119.55,741.49],[3,0,4,2,10,1,1853.45,676.13],[3,0,4,2,5,1,1134.03,383.25],[3,0,4,2,0,1,2352.0,894.94],[3,0,4,3,3,1,3226.33,1147.23],[3,0,4,3,4,1,3303.24,1289.18],[3,0,4,3,5,2,2473.59,927.25],[3,0,4,4,4,1,4174.92,1607.36],[3,0,4,4,6,1,1978.38,755.28],[3,0,4,5,1,1,3839.97,1357.05],[3,0,4,6,3,2,2968.62,1111.07],[3,0,4,6,10,1,2507.68,934.04],[3,0,4,6,5,1,3101.74,1142.74],[3,0,4,6,6,2,5753.18,2218.55],[3,0,4,7,9,1,2096.05,704.76],[3,0,4,7,4,1,1241.24,503.12],[3,0,4,7,7,1,1171.81,452.16],[3,0,4,8,2,1,3439.66,1292.17],[3,0,4,8,0,3,7262.98,2741.04],[3,0,4,8,7,1,3349.05,1218.98],[3,0,4,8,8,1,3478.62,1270.68],[3,0,4,9,1,1,3663.53,1482.4],[3,0,4,9,4,1,3489.71,1168.5],[3,0,4,9,7,1,2168.4,826.07],[3,0,4,9,8,1,1135.5,403.51],[3,0,4,10,10,1,3729.93,1498.71],[3,0,4,10,6,1,2951.81,1102.68],[3,0,4,11,1,2,4751.28,1779.41],[3,0,4,11,4,1,2019.2,749.2],[3,0,4,11,0,1,3140.52,1203.64],[3,0,5,0,4,1,95.24,34.19],[3,0,5,0,5,1,70.8,25.89],[3,0,5,1,3,1,112.0,42.24],[3,0,5,1,0,1,126.7,47.17],[3,0,5,1,7,1,106.13,35.57],[3,0,5,2,3,1,106.86,38.2],[3,0,5,3,1,1,95.39,34.19],[3,0,5,3,10,1,101.44,37.68],[3,0,5,3,6,1,82.98,30.33],[3,0,5,3,0,1,78.01,28.8],[3,0,5,4,3,1,84.79,33.83],[3,0,5,4,0,1,84.21,31.99],[3,0,5,5,1,1,74.17,27.49],[3,0,5,5,10,1,72.18,27.82],[3,0,5,6,9,2,161.76,57.75],[3,0,5,6,0,1,97.99,34.76],[3,0,5,7,8,3,257.96,97.66],[3,0,5,8,2,1,119.21,45.02],[3,0,5,8,3,1,101.9,38.98],[3,0,5,8,8,1,90.51,32.91],[3,0,5,10,9,1,63.66,24.15],[3,0,5,10,6,1,100.81,42.85],[3,0,5,10,8,1,108.14,38.61],[3,0,5,11,0,1,72.45,24.31],[3,0,6,0,10,1,44754.76,14962.4],[3,0,6,1,10,1,26731.38,10368.34],[3,0,6,1,7,1,24279.62,8996.93],[3,0,6,2,10,1,1322.54,484.12],[3,0,6,3,10,2,37771.26,13736.51],[3,0,6,3,5,1,826.59,325.06],[3,0,6,3,6,1,788.95,300.59],[3,0,6,4,0,1,685.69,264.69],[3,0,6,4,8,1,909.49,339.27],[3,0,6,5,1,1,26858.89,10663.28],[3,0,6,5,3,1,651.63,240.45],[3,0,6,5,10,1,21068.92,7404.68],[3,0,6,5,6,1,1286.59,456.44],[3,0,6,6,4,1,1652.75,550.24],[3,0,6,7,10,2,24035.38,8236.16],[3,0,6,9,3,1,795.53,303.47],[3,0,6,9,10,2,31119.06,11931.74],[3,0,6,9,4,1,863.56,361.51],[3,0,6,10,10,1,10860.59,4228.32],[3,0,6,11,10,1,11077.85,4085.19],[3,0,6,11,6,1,22564.8,8244.96],[3,0,7,0,10,2,10193.48,3860.22],[3,0,7,0,7,1,4027.6,1450.34],[3,0,7,1,10,4,18041.86,7034.85],[3,0,7,2,10,2,9216.67,3451.55],[3,0,7,2,6,1,4623.31,1868.71],[3,0,7,3,5,1,4775.87,1873.89],[3,0,7,4,1,1,3579.93,1367.5],[3,0,7,4,10,2,9956.44,3580.42],[3,0,7,4,6,1,4194.24,1562.83],[3,0,7,5,1,1,3222.9,1125.12],[3,0,7,5,3,1,3804.25,1498.11],[3,0,7,5,10,1,4352.15,1549.14],[3,0,7,5,4,1,3804.25,1498.11],[3,0,7,5,5,1,3531.3,1303.94],[3,0,7,6,1,1,351.12,136.09],[3,0,7,6,2,1,363.48,138.0],[3,0,7,6,3,1,4335.37,1589.71],[3,0,7,6,10,2,8816.22,3222.07],[3,0,7,7,10,1,4122.41,1501.01],[3,0,7,7,4,2,7813.17,3054.12],[3,0,7,7,6,1,3575.06,1432.83],[3,0,7,7,8,1,5602.9,2123.89],[3,0,7,9,4,1,4141.77,1648.11],[3,0,7,9,6,1,5277.24,1986.81],[3,0,7,10,9,1,3510.55,1373.77],[3,0,7,10,10,1,318.79,116.92],[3,0,7,10,0,1,4324.44,1573.32],[3,0,7,10,7,1,326.7,123.37],[3,0,7,11,10,3,11601.46,4421.37],[3,1,0,1,6,1,305.88,102.95],[3,1,0,1,7,1,212.97,77.98],[3,1,0,2,1,1,243.72,97.14],[3,1,0,2,3,1,176.76,69.54],[3,1,0,2,10,2,537.68,191.4],[3,1,0,2,4,1,277.41,105.69],[3,1,0,2,0,1,384.93,137.38],[3,1,0,3,3,1,423.99,149.44],[3,1,0,3,10,2,520.45,197.11],[3,1,0,4,1,1,292.12,111.1],[3,1,0,5,10,1,297.17,114.0],[3,1,0,5,0,1,445.08,162.18],[3,1,0,7,3,1,331.32,125.09],[3,1,0,9,4,1,521.76,206.85],[3,1,0,11,7,1,409.79,148.29],[3,1,1,0,10,2,3103.76,1183.46],[3,1,1,1,9,1,154.58,56.47],[3,1,1,1,3,1,154.58,56.47],[3,1,1,1,10,1,1541.82,593.03],[3,1,1,2,9,1,435.85,166.82],[3,1,1,2,3,1,1480.7,615.7],[3,1,1,2,10,1,1480.7,615.7],[3,1,1,3,9,1,437.26,164.68],[3,1,1,3,10,1,1537.46,616.94],[3,1,1,3,5,1,1158.28,458.11],[3,1,1,3,0,1,1777.36,660.26],[3,1,1,3,7,1,1492.83,506.94],[3,1,1,5,1,1,153.46,55.47],[3,1,1,5,3,1,166.24,62.61],[3,1,1,5,10,1,1130.58,417.35],[3,1,1,6,3,1,169.36,60.98],[3,1,1,7,10,2,3260.52,1131.63],[3,1,1,7,0,1,138.14,50.01],[3,1,1,8,10,1,1545.31,560.68],[3,1,1,8,0,1,1357.43,508.46],[3,1,1,9,3,1,1535.58,531.31],[3,1,1,9,10,2,3175.99,1119.19],[3,1,1,9,0,1,431.51,159.6],[3,1,1,10,3,1,169.13,58.64],[3,1,1,10,10,1,370.51,146.16],[3,1,1,10,4,1,446.52,176.79],[3,1,1,10,7,1,1712.82,617.49],[3,1,1,11,1,1,150.36,51.99],[3,1,1,11,10,3,4539.44,1591.52],[3,1,2,0,9,1,294.63,109.2],[3,1,2,0,1,1,378.34,142.26],[3,1,2,0,6,1,7099.12,2495.77],[3,1,2,1,3,1,455.28,164.18],[3,1,2,2,10,2,12098.35,4466.89],[3,1,2,2,4,1,5414.64,1980.67],[3,1,2,2,0,3,15092.45,5543.24],[3,1,2,3,0,1,368.79,128.39],[3,1,2,3,7,1,394.56,146.05],[3,1,2,4,4,1,8739.78,3276.1],[3,1,2,4,8,1,315.34,119.7],[3,1,2,5,6,1,6068.58,2289.49],[3,1,2,7,3,1,321.44,108.62],[3,1,2,8,4,1,7022.25,2681.83],[3,1,3,0,9,1,255.55,89.49],[3,1,3,0,0,1,171.23,58.23],[3,1,3,0,8,1,257.41,101.97],[3,1,3,1,10,1,335.92,125.29],[3,1,3,2,5,1,222.69,82.49],[3,1,3,2,6,1,227.46,83.86],[3,1,3,3,10,1,269.09,97.38],[3,1,3,4,2,1,325.49,118.57],[3,1,3,4,5,2,448.41,169.25],[3,1,3,4,0,1,245.85,94.2],[3,1,3,4,7,1,304.72,118.35],[3,1,3,5,3,1,252.43,92.18],[3,1,3,6,2,1,193.55,72.24],[3,1,3,6,0,2,483.35,173.94],[3,1,3,6,8,1,235.28,81.79],[3,1,3,7,1,1,281.56,97.91],[3,1,3,7,2,1,260.72,93.66],[3,1,3,7,3,1,264.01,92.11],[3,1,3,7,10,1,331.31,133.53],[3,1,3,7,4,1,323.03,113.63],[3,1,3,7,6,2,498.02,177.61],[3,1,3,8,2,1,234.19,87.71],[3,1,3,8,6,1,266.64,94.33],[3,1,3,8,0,1,185.59,74.87],[3,1,3,9,1,1,190.94,63.48],[3,1,3,9,10,1,301.64,102.5],[3,1,3,10,2,2,574.56,206.4],[3,1,3,10,3,1,302.73,115.9],[3,1,3,10,6,1,270.87,98.03],[3,1,3,10,0,2,492.61,192.79],[3,1,3,11,1,1,186.82,71.81],[3,1,3,11,2,1,279.73,98.61],[4,0,4,0,6,1,1210.65,351.33],[4,0,4,0,0,1,3582.57,878.0],[4,0,4,1,9,1,899.17,243.28],[4,0,4,1,2,1,971.93,253.17],[4,0,4,1,4,2,6622.95,1669.16],[4,0,4,1,5,1,3433.1,956.79],[4,0,4,2,3,1,1154.02,299.32],[4,0,4,3,1,2,5254.71,1395.72],[4,0,4,3,3,1,1282.72,331.78],[4,0,4,3,4,1,942.96,276.91],[4,0,4,3,6,1,3407.9,872.05],[4,0,4,3,0,1,2112.49,620.47],[4,0,4,4,6,1,937.57,256.46],[4,0,4,5,4,1,1235.17,324.24],[4,0,4,5,6,1,3110.77,873.94],[4,0,4,5,7,1,4016.48,1155.59],[4,0,4,6,4,2,2596.4,711.98],[4,0,4,6,0,1,2370.68,707.95],[4,0,4,7,3,2,2685.18,733.26],[4,0,4,7,6,2,4553.6,1174.31],[4,0,4,8,3,2,3649.52,1059.85],[4,0,4,8,6,1,2010.54,543.56],[4,0,4,8,0,1,2304.17,691.35],[4,0,4,9,9,1,1279.93,365.46],[4,0,4,9,1,1,2811.46,814.45],[4,0,4,9,2,1,3136.45,903.29],[4,0,4,9,6,1,1132.71,324.16],[4,0,4,10,1,1,2804.44,711.23],[4,0,4,10,6,1,2089.81,598.92],[4,0,4,11,4,1,3467.14,923.92],[4,0,5,0,9,1,70.83,19.41],[4,0,5,0,3,1,105.7,28.61],[4,0,5,0,4,1,81.73,21.07],[4,0,5,0,6,1,111.76,30.01],[4,0,5,1,1,1,72.84,18.04],[4,0,5,1,5,1,91.68,25.67],[4,0,5,1,6,1,119.64,32.46],[4,0,5,1,0,1,95.09,24.96],[4,0,5,2,1,1,105.7,28.55],[4,0,5,2,3,1,122.8,34.46],[4,0,5,3,9,2,189.8,49.53],[4,0,5,3,1,1,64.78,18.19],[4,0,5,3,4,1,125.6,33.73],[4,0,5,3,5,1,100.2,27.9],[4,0,5,3,7,1,87.73,25.17],[4,0,5,4,8,1,73.19,18.7],[4,0,5,5,1,1,56.97,15.34],[4,0,5,6,4,1,74.79,20.6],[4,0,5,6,6,1,98.88,26.11],[4,0,5,7,1,2,165.72,44.31],[4,0,5,7,2,1,102.45,29.54],[4,0,5,8,3,1,69.69,20.8],[4,0,5,8,4,1,96.67,27.33],[4,0,5,8,8,1,79.82,22.67],[4,0,5,9,2,1,70.52,18.83],[4,0,5,9,3,1,108.5,27.69],[4,0,5,9,0,3,348.25,94.37],[4,0,5,10,1,1,107.62,28.37],[4,0,5,10,3,1,82.75,23.59],[4,0,5,10,0,2,185.19,47.44],[4,0,5,11,9,1,94.42,26.34],[4,0,6,0,10,2,23378.67,6283.86],[4,0,6,0,6,1,14002.19,3723.25],[4,0,6,1,9,1,783.14,218.65],[4,0,6,1,10,1,1260.2,361.21],[4,0,6,1,4,1,25490.02,6746.83],[4,0,6,2,0,1,22942.35,6142.29],[4,0,6,3,1,1,20091.99,5140.67],[4,0,6,3,2,1,757.25,200.24],[4,0,6,3,10,2,77856.87,20567.16],[4,0,6,3,7,1,701.49,197.16],[4,0,6,4,1,1,683.4,199.71],[4,0,6,4,10,2,23905.71,6630.45],[4,0,6,4,0,1,1624.24,411.5],[4,0,6,5,2,1,1765.64,473.46],[4,0,6,5,3,1,861.33,240.54],[4,0,6,5,10,2,3486.66,947.62],[4,0,6,6,10,1,1319.49,408.56],[4,0,6,8,10,1,1657.55,451.08],[4,0,6,8,0,1,780.99,208.09],[4,0,6,9,3,1,23139.68,6684.14],[4,0,6,9,10,3,25764.3,7460.4],[4,0,6,9,8,1,888.32,251.68],[4,0,6,10,0,1,21088.01,6117.51],[4,0,6,11,10,1,1653.1,440.92],[4,0,6,11,4,1,25045.24,6634.47],[4,0,7,0,10,2,11590.19,3115.6],[4,0,7,0,5,2,5102.98,1376.65],[4,0,7,1,3,1,3704.14,1091.63],[4,0,7,1,10,4,17230.1,4775.48],[4,0,7,1,6,2,9976.7,2620.93],[4,0,7,3,9,1,296.89,78.65],[4,0,7,3,3,1,405.79,113.65],[4,0,7,3,10,1,4556.38,1165.72],[4,0,7,3,4,1,4882.52,1219.36],[4,0,7,3,0,1,362.99,98.1],[4,0,7,4,10,1,5164.01,1309.26],[4,0,7,4,4,3,11942.26,3119.35],[4,0,7,4,0,1,324.83,92.87],[4,0,7,5,1,1,365.28,102.15],[4,0,7,5,10,1,5026.83,1364.21],[4,0,7,5,4,1,5006.98,1475.05],[4,0,7,6,9,1,3684.79,939.99],[4,0,7,6,3,1,360.96,89.3],[4,0,7,6,10,3,13475.31,3683.32],[4,0,7,6,6,2,9336.73,2757.68],[4,0,7,7,10,2,10603.79,2957.32],[4,0,7,7,4,1,4706.26,1226.47],[4,0,7,8,10,2,9947.53,2738.68],[4,0,7,9,10,2,8338.45,2083.14],[4,0,7,10,1,1,6354.08,1698.95],[4,0,7,10,10,1,4640.05,1341.27],[4,0,7,10,0,2,8874.94,2288.2],[4,0,7,11,10,1,3423.19,986.06],[4,0,7,11,4,1,5255.12,1420.56],[4,1,0,0,3,1,437.41,105.77],[4,1,0,0,4,1,207.66,58.47],[4,1,0,1,3,2,548.68,149.93],[4,1,0,1,10,1,357.04,95.89],[4,1,0,2,10,1,269.87,75.35],[4,1,0,3,9,1,230.66,62.82],[4,1,0,3,10,1,292.64,84.98],[4,1,0,4,3,1,206.72,53.53],[4,1,0,5,1,1,329.75,85.59],[4,1,0,6,9,1,276.51,71.13],[4,1,0,6,3,1,258.64,67.69],[4,1,0,6,0,1,361.27,92.64],[4,1,0,8,3,1,381.14,102.35],[4,1,0,8,10,1,275.56,74.83],[4,1,0,8,4,2,739.1,195.16],[4,1,0,9,10,1,258.02,72.32],[4,1,0,9,4,1,328.69,89.07],[4,1,0,9,6,1,478.77,123.62],[4,1,0,10,3,2,592.49,169.3],[4,1,0,10,10,1,269.44,77.87],[4,1,1,0,6,2,1939.09,492.87],[4,1,1,0,0,1,1240.67,326.86],[4,1,1,1,10,2,3126.61,793.62],[4,1,1,1,0,1,1801.87,473.79],[4,1,1,2,10,2,2775.97,745.32],[4,1,1,4,10,1,1485.95,398.59],[4,1,1,4,0,1,1425.35,404.55],[4,1,1,5,9,1,519.34,146.83],[4,1,1,5,3,1,1196.83,326.29],[4,1,1,5,10,1,1316.68,377.56],[4,1,1,6,1,2,1823.7,485.09],[4,1,1,6,10,1,1076.06,299.09],[4,1,1,6,4,1,214.73,58.6],[4,1,1,6,6,1,1572.18,399.09],[4,1,1,6,8,1,171.53,47.67],[4,1,1,7,2,1,1577.75,415.09],[4,1,1,7,3,1,371.04,93.44],[4,1,1,7,10,1,1263.6,343.31],[4,1,1,7,4,1,485.22,132.48],[4,1,1,7,0,1,371.2,94.91],[4,1,1,8,9,1,1398.85,382.87],[4,1,1,8,4,1,1928.11,576.42],[4,1,1,8,6,2,1807.64,492.44],[4,1,1,8,7,1,153.27,40.08],[4,1,1,9,3,1,1655.49,408.04],[4,1,1,10,9,1,1418.95,361.91],[4,1,2,0,3,1,341.31,100.13],[4,1,2,0,6,1,454.13,118.59],[4,1,2,0,0,1,7834.67,2094.37],[4,1,2,1,10,1,6700.46,1956.05],[4,1,2,1,0,1,270.72,80.99],[4,1,2,1,7,1,6894.26,1975.74],[4,1,2,2,3,1,341.29,98.41],[4,1,2,2,4,1,356.33,99.52],[4,1,2,3,10,1,7460.77,2100.44],[4,1,2,4,1,1,6446.46,1699.49],[4,1,2,4,5,1,404.35,118.33],[4,1,2,4,0,1,353.18,86.95],[4,1,2,6,3,1,423.11,117.0],[4,1,2,6,10,1,7823.25,1945.62],[4,1,2,6,0,4,7948.27,2260.63],[4,1,2,7,4,1,477.45,128.11],[4,1,2,7,6,1,379.94,98.53],[4,1,2,8,1,1,417.68,111.04],[4,1,2,9,1,1,317.68,88.78],[4,1,2,9,2,1,6383.61,1893.33],[4,1,2,9,10,1,379.38,105.25],[4,1,2,9,4,2,7954.34,2238.12],[4,1,2,10,2,1,8015.44,2275.67],[4,1,2,10,4,1,313.54,83.81],[4,1,3,0,9,1,311.83,83.17],[4,1,3,0,4,1,188.42,52.75],[4,1,3,0,5,1,192.82,52.46],[4,1,3,0,0,1,142.29,36.03],[4,1,3,1,1,1,253.75,66.72],[4,1,3,1,4,1,252.19,65.48],[4,1,3,1,6,2,559.45,147.35],[4,1,3,1,0,1,318.87,93.66],[4,1,3,2,9,1,369.07,110.04],[4,1,3,2,1,1,243.81,63.83],[4,1,3,2,3,1,256.3,65.55],[4,1,3,2,5,1,206.18,58.09],[4,1,3,2,6,1,253.93,64.47],[4,1,3,3,2,1,141.23,39.22],[4,1,3,3,4,1,176.27,43.95],[4,1,3,3,0,1,309.55,87.54],[4,1,3,4,1,1,173.56,47.87],[4,1,3,4,4,1,163.07,43.94],[4,1,3,4,6,1,335.5,90.37],[4,1,3,4,0,1,320.11,87.14],[4,1,3,5,9,1,165.51,46.58],[4,1,3,5,4,1,256.4,68.54],[4,1,3,5,8,1,288.3,78.71],[4,1,3,6,1,1,316.24,87.53],[4,1,3,6,2,1,197.22,51.74],[4,1,3,6,3,4,1169.12,322.28],[4,1,3,6,4,1,312.49,82.33],[4,1,3,7,9,1,352.06,101.09],[4,1,3,7,3,2,499.09,131.88],[4,1,3,8,1,1,236.21,64.06],[4,1,3,8,10,1,275.98,78.82],[4,1,3,8,4,1,311.94,85.68],[4,1,3,8,6,1,352.29,97.29],[4,1,3,8,7,2,447.03,118.66],[4,1,3,9,1,1,155.46,42.07],[4,1,3,9,4,1,260.72,72.23],[4,1,3,9,6,1,146.48,38.21],[4,1,3,10,1,2,525.21,141.52],[4,1,3,10,2,3,739.8,207.68],[4,1,3,10,3,2,590.98,166.14],[4,1,3,10,4,1,249.41,70.1],[4,1,3,10,0,1,200.66,50.44],[4,1,3,11,1,1,270.39,70.89],[5,0,4,0,1,3,7387.1,2425.08],[5,0,4,0,6,1,1761.91,569.5],[5,0,4,0,0,1,2592.75,784.05],[5,0,4,0,7,1,3256.51,1115.02],[5,0,4,1,3,1,3731.16,1195.83],[5,0,4,1,6,1,1518.4,517.76],[5,0,4,2,4,1,3449.46,1193.09],[5,0,4,2,0,2,6054.98,2076.25],[5,0,4,3,3,1,1288.06,465.5],[5,0,4,3,4,1,3702.36,1213.08],[5,0,4,3,6,1,4006.6,1389.98],[5,0,4,3,0,4,8707.61,2983.92],[5,0,4,4,1,1,2277.49,816.27],[5,0,4,4,2,1,2175.25,699.76],[5,0,4,5,0,1,2144.37,809.34],[5,0,4,7,9,1,3560.96,1235.72],[5,0,4,7,4,1,991.22,346.96],[5,0,4,7,8,1,1321.43,439.85],[5,0,4,8,2,1,3456.17,1174.92],[5,0,4,8,3,1,2357.99,859.91],[5,0,4,8,4,1,1123.37,403.19],[5,0,4,8,0,1,3359.93,1155.63],[5,0,4,9,1,3,7314.49,2423.1],[5,0,4,9,2,1,1989.56,727.76],[5,0,4,9,0,1,1819.19,559.4],[5,0,4,9,7,1,3017.37,989.01],[5,0,4,10,2,1,3309.16,1253.16],[5,0,4,10,6,2,3700.56,1214.6],[5,0,4,10,0,2,4902.76,1682.84],[5,0,4,11,0,2,3054.51,1032.47],[5,0,5,0,2,1,78.54,27.64],[5,0,5,0,4,1,72.42,26.34],[5,0,5,0,6,1,77.24,25.68],[5,0,5,0,8,1,80.24,30.42],[5,0,5,2,1,1,86.55,30.65],[5,0,5,2,3,1,69.47,24.2],[5,0,5,2,7,1,102.29,31.85],[5,0,5,3,1,1,111.62,34.43],[5,0,5,3,0,1,92.68,31.67],[5,0,5,3,7,1,96.46,32.18],[5,0,5,4,1,1,68.3,23.42],[5,0,5,4,2,1,129.42,41.75],[5,0,5,4,6,1,119.74,40.83],[5,0,5,4,8,1,135.4,42.66],[5,0,5,5,1,1,101.95,31.56],[5,0,5,5,3,1,69.43,24.01],[5,0,5,5,6,1,110.07,36.61],[5,0,5,6,0,1,85.3,31.4],[5,0,5,7,1,1,91.27,30.27],[5,0,5,8,3,3,321.91,115.58],[5,0,5,8,4,1,86.66,30.57],[5,0,5,8,6,1,94.96,34.99],[5,0,5,10,3,2,235.19,80.84],[5,0,5,10,0,1,90.96,28.62],[5,0,5,10,8,1,81.74,28.24],[5,0,5,11,1,1,94.98,35.28],[5,0,5,11,6,1,103.98,33.2],[5,0,5,11,7,1,102.27,31.4],[5,0,6,0,3,1,1713.2,585.85],[5,0,6,1,2,2,2193.46,793.0],[5,0,6,2,3,1,13537.78,4569.22],[5,0,6,2,8,1,1635.06,538.17],[5,0,6,3,0,1,10529.49,3636.09],[5,0,6,4,2,1,1639.92,580.9],[5,0,6,4,3,1,26211.98,8475.97],[5,0,6,5,4,1,1518.41,492.75],[5,0,6,6,0,2,16543.44,5138.58],[5,0,6,6,7,1,21815.23,7251.46],[5,0,6,7,9,1,1837.37,606.87],[5,0,6,7,3,1,1801.46,532.89],[5,0,6,7,7,1,799.43,254.47],[5,0,6,8,1,1,21523.85,7083.97],[5,0,6,8,2,1,1464.92,487.01],[5,0,6,8,3,1,26847.37,9354.31],[5,0,6,8,7,1,28135.36,9717.01],[5,0,6,11,2,1,20838.92,6876.35],[5,0,7,0,3,1,4881.59,1554.33],[5,0,7,0,0,1,3813.95,1343.01],[5,0,7,1,9,1,314.1,105.36],[5,0,7,1,6,1,4511.22,1587.12],[5,0,7,2,3,1,4981.94,1691.44],[5,0,7,3,2,1,4088.29,1286.02],[5,0,7,3,3,1,3559.72,1245.8],[5,0,7,3,0,1,3559.72,1245.8],[5,0,7,4,2,1,3986.2,1408.65],[5,0,7,4,7,1,3548.69,1277.08],[5,0,7,4,8,1,286.31,93.25],[5,0,7,5,2,1,4380.54,1600.4],[5,0,7,6,1,1,3899.74,1352.68],[5,0,7,6,0,1,4843.19,1579.14],[5,0,7,7,1,1,359.12,130.03],[5,0,7,7,3,1,323.11,108.53],[5,0,7,7,4,1,377.32,127.33],[5,0,7,7,0,1,5295.94,1842.92],[5,0,7,7,7,1,4113.34,1317.38],[5,0,7,7,8,1,349.77,118.91],[5,0,7,8,4,1,6290.18,2141.64],[5,0,7,8,0,1,4698.52,1714.98],[5,0,7,8,7,1,5930.72,2074.84],[5,0,7,9,7,1,4511.94,1455.97],[5,0,7,10,1,2,8737.01,2978.15],[5,0,7,10,0,2,9279.44,3391.27],[5,0,7,11,1,1,3370.38,1065.52],[5,0,7,11,0,1,330.97,110.14],[5,1,0,0,3,2,783.49,269.2],[5,1,0,1,1,1,259.91,88.91],[5,1,0,1,4,1,430.95,148.94],[5,1,0,2,3,1,230.47,79.12],[5,1,0,2,0,1,500.76,171.35],[5,1,0,3,6,1,436.73,149.1],[5,1,0,5,0,1,245.77,82.8],[5,1,0,7,3,1,287.84,99.14],[5,1,0,8,3,1,225.13,75.37],[5,1,0,8,0,1,170.74,58.23],[5,1,0,8,7,1,253.62,89.42],[5,1,0,11,4,1,194.39,67.81],[5,1,1,0,1,1,431.05,135.34],[5,1,1,0,2,1,478.57,166.83],[5,1,1,1,4,1,163.81,53.01],[5,1,1,1,6,1,153.48,48.42],[5,1,1,1,0,1,363.22,119.55],[5,1,1,1,7,2,2875.97,999.99],[5,1,1,2,4,1,392.37,138.87],[5,1,1,3,7,1,1375.76,455.44],[5,1,1,5,0,2,2001.9,685.76],[5,1,1,7,9,1,1339.61,463.76],[5,1,1,7,7,3,3809.71,1262.05],[5,1,1,8,0,1,149.98,54.74],[5,1,1,9,3,2,2031.36,653.4],[5,1,1,10,0,2,1699.1,606.81],[5,1,1,11,0,1,187.83,61.89],[5,1,2,0,0,2,823.54,284.07],[5,1,2,0,8,1,355.88,121.14],[5,1,2,1,8,1,356.82,119.97],[5,1,2,2,3,1,349.14,119.59],[5,1,2,2,4,1,311.69,100.7],[5,1,2,2,0,2,12427.3,4374.94],[5,1,2,3,3,1,411.03,146.03],[5,1,2,3,7,1,6998.73,2367.08],[5,1,2,4,7,1,5667.79,1951.36],[5,1,2,6,1,3,1005.31,329.34],[5,1,2,7,1,1,481.82,162.3],[5,1,2,8,4,1,284.82,98.38],[5,1,2,8,0,2,7418.65,2580.57],[5,1,2,9,1,1,5649.9,2066.61],[5,1,2,10,3,1,363.33,126.35],[5,1,2,10,4,1,6536.71,2067.03],[5,1,2,10,0,2,6774.44,2187.69],[5,1,2,10,7,1,6835.09,2326.37],[5,1,3,0,1,1,257.89,89.38],[5,1,3,0,2,1,193.67,61.83],[5,1,3,1,1,1,266.72,87.99],[5,1,3,1,3,1,313.99,107.79],[5,1,3,1,6,1,243.41,83.54],[5,1,3,1,0,1,156.16,54.98],[5,1,3,1,7,1,268.54,88.8],[5,1,3,2,1,1,294.87,101.46],[5,1,3,2,2,1,289.78,100.12],[5,1,3,2,4,1,127.5,43.2],[5,1,3,3,6,1,259.61,95.47],[5,1,3,3,0,1,305.2,104.33],[5,1,3,4,4,1,366.99,120.99],[5,1,3,4,0,1,238.01,81.07],[5,1,3,5,2,1,263.11,86.32],[5,1,3,5,3,1,249.85,76.86],[5,1,3,6,1,2,560.21,186.53],[5,1,3,6,3,1,237.26,79.71],[5,1,3,6,6,1,283.19,92.02],[5,1,3,6,0,2,493.99,176.1],[5,1,3,7,1,1,217.37,76.26],[5,1,3,7,3,1,350.74,107.68],[5,1,3,7,0,2,480.05,160.4],[5,1,3,8,2,1,280.03,96.61],[5,1,3,8,3,2,623.33,210.64],[5,1,3,8,0,1,332.75,113.14],[5,1,3,8,7,1,257.45,83.05],[5,1,3,8,8,1,228.93,79.09],[5,1,3,10,1,1,255.1,85.98],[5,1,3,10,4,1,231.04,81.1],[5,1,3,10,6,2,602.75,204.96],[5,1,3,11,1,1,186.8,62.85],[5,1,3,11,2,1,232.9,79.87],[5,1,3,11,0,2,580.15,207.48]],"headline":{"title":"Authorization denials cost the most; coding and eligibility denials are the most frequent","subtitle":"11,305 synthetic claims with dates of service from July 2023 to June 2024. 13.2% of original claims were denied on first response, carrying $3.53M in charges; CARC 197 (prior authorization or precertification missing) alone is 38% of those dollars."},"roadmap":[{"title":"Stop authorization denials before the visit","evidence":"CARC 197 (prior authorization missing) is the largest denial code: 234 denials, $1.35M in charges, 38% of denied dollars. 204 of the 234 (87%) were on claims already flagged as needing authorization with none on file. Most dollars are in Oncology and Radiology.","what":"Add a hard stop in scheduling for procedures that need prior authorization, so the service is not scheduled or billed until an auth number is on file.","owner":"Patient access / pre-service authorization team","measure":"CARC 197 denials per 100 claims that need authorization; share of those claims with an auth on file at billing."},{"title":"Verify eligibility at scheduling and again before service","evidence":"Eligibility denials (CARC 27, 31, 109) number 331, 24% of all initial denials, and 190 of 456 scrubber rejects were registration errors (subscriber ID, date of birth).","what":"Run an electronic eligibility check (270/271) at scheduling and again two days before service; correct the payer and member ID on the account before the claim drops.","owner":"Patient access / registration","measure":"Eligibility denial rate; registration-related scrubber reject rate."},{"title":"Catch modifier and diagnosis errors in the scrubber","evidence":"Coding denials number 334 (CARC 4 modifier: 188, CARC 11 diagnosis: 146); Primary Care has the most (67).","what":"Add modifier and diagnosis-to-procedure edits to the claim scrubber, and review the CARC 4 and 11 worklist with coders each month.","owner":"Coding / HIM, with the billing systems analyst","measure":"CARC 4 and CARC 11 denials per 100 claims."},{"title":"Work the worst payer first: State Medicaid","evidence":"State Medicaid has the highest initial denial rate, 16.4%, against 13.2% overall and 9.0% for Medicare FFS. Its largest denial category is eligibility (90 denials). Commercial PPO C is close behind at 16.4%, so review both.","what":"Review this payer's scorecard monthly, build payer-specific edits for its top denial reason, and take the pattern to the payer representative.","owner":"Denial management lead / payer relations","measure":"This payer's initial denial rate by month of service."},{"title":"Release claims stuck in edit queues before the filing limit","evidence":"80 claims were denied for timely filing (CARC 29). They took 171 days on average from service to submission, against 4.4 days for other claims.","what":"Report every claim held in a scrubber or billing queue more than 30 days, and escalate any claim within 30 days of its payer's filing limit.","owner":"Billing supervisor","measure":"Claims held more than 30 days before submission; CARC 29 denials."},{"title":"Give every denial an owner and a follow-up date","evidence":"295 denied claims ($899K in charges) were never corrected or appealed, and 194 denials were duplicate submissions (CARC 18), 14% of all denials.","what":"Route all denials to one worklist with an owner and a deadline, and check claim status (276/277) before resubmitting so the team stops sending duplicates.","owner":"AR follow-up team lead","measure":"Share of denials worked within 30 days; CARC 18 denials per month."}],"assumptions":{"targets":[{"key":"ar_days","label":"AR days","value":40,"dir":"max","unit":"days"},{"key":"idr","label":"Initial denial rate","value":5,"dir":"max","unit":"%"},{"key":"ccr","label":"Clean claim rate","value":95,"dir":"min","unit":"%"},{"key":"ncr","label":"NCR (insurance view)","value":95,"dir":"min","unit":"%"},{"key":"fprr","label":"First-pass resolution rate","value":90,"dir":"min","unit":"%"},{"key":"dtp","label":"Avg days to pay","value":30,"dir":"max","unit":"days"}],"preventable":{"Eligibility":60,"Authorization":50,"Coding":50,"Missing information":60,"Duplicate":90,"Untimely filing":80,"Medical necessity":20,"Bundling":30},"rpa_tasks":[{"id":"elig","label":"Eligibility and benefits check","minutes":7,"share":100,"share_from":null,"automatable":80},{"id":"charge","label":"Charge entry and review","minutes":4,"share":100,"share_from":null,"automatable":25},{"id":"edit","label":"Scrubber edit fix","minutes":15,"share":null,"share_from":"n_reject","automatable":40},{"id":"status","label":"Claim status inquiry","minutes":10,"share":null,"share_from":"n_status_inq","automatable":75},{"id":"denial","label":"Denial posting and triage","minutes":6,"share":null,"share_from":"n_first_denied","automatable":70},{"id":"appeal","label":"Appeal or corrected-claim prep","minutes":30,"share":null,"share_from":"n_corrected","automatable":20}],"rpa_catch":{"registration_rejects":50,"eligibility_denials":50}},"procedures":[{"procedure_code":"J9271","procedure_label":"Injection, pembrolizumab, 1 mg","code_set":"HCPCS Level II","claim_form_label":"UB-04","n_orig_with_remit":274,"n_denied":60,"amt_denied":1432646.47,"initial_denial_rate":0.21897810218978103},{"procedure_code":"29881","procedure_label":"Knee arthroscopy with meniscectomy","code_set":"CPT","claim_form_label":"CMS-1500","n_orig_with_remit":332,"n_denied":65,"amt_denied":442582.06,"initial_denial_rate":0.19578313253012047},{"procedure_code":"70553","procedure_label":"MRI brain without and with contrast","code_set":"CPT","claim_form_label":"UB-04","n_orig_with_remit":453,"n_denied":82,"amt_denied":433344.75,"initial_denial_rate":0.18101545253863136},{"procedure_code":"74177","procedure_label":"CT abdomen and pelvis with contrast","code_set":"CPT","claim_form_label":"UB-04","n_orig_with_remit":492,"n_denied":102,"amt_denied":399990.79,"initial_denial_rate":0.2073170731707317},{"procedure_code":"99285","procedure_label":"Emergency department visit, highest","code_set":"CPT","claim_form_label":"UB-04","n_orig_with_remit":464,"n_denied":69,"amt_denied":232105.21,"initial_denial_rate":0.14870689655172414},{"procedure_code":"99284","procedure_label":"Emergency department visit, high","code_set":"CPT","claim_form_label":"UB-04","n_orig_with_remit":465,"n_denied":62,"amt_denied":129126.83,"initial_denial_rate":0.13333333333333333},{"procedure_code":"93306","procedure_label":"Echocardiogram, complete with Doppler","code_set":"CPT","claim_form_label":"CMS-1500","n_orig_with_remit":371,"n_denied":81,"amt_denied":119069.87,"initial_denial_rate":0.2183288409703504},{"procedure_code":"99283","procedure_label":"Emergency department visit, moderate","code_set":"CPT","claim_form_label":"UB-04","n_orig_with_remit":467,"n_denied":67,"amt_denied":80848.48,"initial_denial_rate":0.14346895074946467}],"code_sets":[{"item":"Claim records, UB-04 (837I)","value":5693},{"item":"Claim records, CMS-1500 (837P)","value":5612},{"item":"Distinct ICD-10-CM primary diagnoses","value":27},{"item":"Distinct CPT codes","value":23},{"item":"Distinct HCPCS Level II codes","value":2},{"item":"Distinct UB-04 revenue codes (837I)","value":9},{"item":"Distinct CARC codes on denials","value":11}],"open_status":[{"resolution_status":"Closed: denied, not reworked","status_group":"Closed denied","n_encounters":295,"charges":898942.27},{"resolution_status":"Closed: denied after correction","status_group":"Closed denied","n_encounters":191,"charges":568642.36},{"resolution_status":"Open: awaiting payer response","status_group":"Open","n_encounters":146,"charges":314447.52},{"resolution_status":"Open: denied, in rework window","status_group":"Open","n_encounters":73,"charges":195457.89},{"resolution_status":"Open: corrected claim awaiting response","status_group":"Open","n_encounters":60,"charges":181644.5},{"resolution_status":"Paid","status_group":"Paid","n_encounters":9535,"charges":16556191.06}],"rejects":[{"reason":"Invalid diagnosis code pointer","is_registration_edit":0,"n_rejects":106},{"reason":"Invalid subscriber ID format","is_registration_edit":1,"n_rejects":98},{"reason":"Patient date of birth mismatch","is_registration_edit":1,"n_rejects":92},{"reason":"Missing rendering provider NPI","is_registration_edit":0,"n_rejects":85},{"reason":"Missing referring provider","is_registration_edit":0,"n_rejects":75}],"lag_median":1.0,"sql_check":{"n_all_claims":11305,"n_orig":10502,"initial_denial_rate":0.13190954773869346,"amt_first_denied":3532857.63,"clean_claim_rate":0.9565796991049323,"first_pass_resolution_rate":0.8680904522613065,"ncr":0.9158068809286767,"ar_days":13.376756630022502,"avg_charge_lag_days":1.9496116504854368,"avg_days_to_pay":23.877769119447844},"sql_payer_check":[{"payer_id":"CHB","initial_denial_rate":0.15035644847699287,"ar_days":13.187928324887826,"ncr":0.8969315609615839},{"payer_id":"CPA","initial_denial_rate":0.11658031088082901,"ar_days":16.22386820174068,"ncr":0.9179451082106087},{"payer_id":"CPC","initial_denial_rate":0.16360116166505323,"ar_days":23.53255429526937,"ncr":0.8893970933072864},{"payer_id":"MAA","initial_denial_rate":0.1417464114832536,"ar_days":13.546741882281847,"ncr":0.892910793292291},{"payer_id":"MCD","initial_denial_rate":0.16376306620209058,"ar_days":16.571235007839018,"ncr":0.913049854321497},{"payer_id":"MCR","initial_denial_rate":0.08986928104575163,"ar_days":5.326054902372695,"ncr":0.9620671158210825}],"kpi_sql":"DROP TABLE IF EXISTS kpi_by_grain;\nCREATE TABLE kpi_by_grain AS\nSELECT i.*,\n       1.0 * n_first_denied   / NULLIF(n_first_remit, 0)   AS initial_denial_rate,\n       1.0 * amt_first_denied / NULLIF(chg_first_remit, 0) AS initial_denial_rate_dollars,\n       1.0 * n_clean          / NULLIF(n_orig, 0)          AS clean_claim_rate,\n       1.0 * n_first_paid     / NULLIF(n_first_remit, 0)   AS first_pass_resolution_rate,\n       1.0 * ncr_num          / NULLIF(ncr_den, 0)         AS ncr,\n       CASE WHEN grain = 'Payer-month' THEN NULL   -- AR days is a point-in-time measure, not by month\n            ELSE open_ar / NULLIF(chg_window / (SELECT CAST(value AS REAL) FROM params WHERE name = 'ar_window_days'), 0)\n       END                                                 AS ar_days,\n       1.0 * lag_sum          / NULLIF(lag_n, 0)           AS avg_charge_lag_days,\n       1.0 * dtp_sum          / NULLIF(n_first_paid, 0)    AS avg_days_to_pay\nFROM kpi_inputs i;"}</script>
+
+<script id="calc">
+{
+/* Pure calculations on the embedded cube. No DOM access, so it can be tested in node. */
+globalThis.RCMCalc = function (D) {
+  const cols = D.cube_cols;
+  const ix = {};
+  cols.forEach((c, i) => { ix[c] = i + 4; });
+  const months = D.dims.months;
+  const qOf = m => m.slice(0, 4) + ' Q' + Math.ceil(Number(m.slice(5, 7)) / 3);
+  const monthQ = months.map(qOf);
+  const quarters = [...new Set(monthQ)];
+  const pIdx = {}, fIdx = {}, sIdx = {};
+  D.dims.payers.forEach((p, i) => { pIdx[p.id] = i; });
+  D.dims.forms.forEach((f, i) => { fIdx[f.id] = i; });
+  D.dims.service_lines.forEach((s, i) => { sIdx[s.name] = i; });
+  const div = (a, b) => (b > 0 ? a / b : null);
+
+  function pass(r, f, ig) {
+    ig = ig || {};
+    if (!ig.payer && f.payer !== 'all' && r[0] !== pIdx[f.payer]) return false;
+    if (!ig.form && f.form !== 'all' && r[1] !== fIdx[f.form]) return false;
+    if (!ig.sl && f.sl !== 'all' && r[2] !== sIdx[f.sl]) return false;
+    if (!ig.q && f.q !== 'all' && monthQ[r[3]] !== f.q) return false;
+    return true;
+  }
+  function sum(f, ig) {
+    const s = {};
+    cols.forEach(c => { s[c] = 0; });
+    for (const r of D.cube) if (pass(r, f, ig)) for (const c of cols) s[c] += r[ix[c]];
+    return s;
+  }
+  function kpis(f, ig) {
+    const s = sum(f, ig);
+    const a = sum(f, Object.assign({}, ig || {}, { q: true }));   // AR ignores the quarter filter
+    return {
+      s,
+      idr: div(s.n_first_denied, s.n_first_remit),
+      idrd: div(s.amt_first_denied, s.chg_first_remit),
+      ccr: div(s.n_clean, s.n_orig),
+      fprr: div(s.n_first_paid, s.n_first_remit),
+      ncr: div(s.ncr_num, s.ncr_den),
+      ar: a.chg_window > 0 ? a.open_ar / (a.chg_window / D.meta.ar_window_days) : null,
+      arOpen: a.open_ar,
+      arDaily: a.chg_window / D.meta.ar_window_days,
+      lag: div(s.lag_sum, s.lag_n),
+      dtp: div(s.dtp_sum, s.n_first_paid)
+    };
+  }
+  function denByCarc(f, ig) {
+    const agg = D.carcs.map(c => ({ carc: c.carc, label: c.label, category: c.category, n: 0, amt: 0, exp: 0 }));
+    for (const r of D.den) if (pass(r, f, ig)) { const a = agg[r[4]]; a.n += r[5]; a.amt += r[6]; a.exp += r[7]; }
+    return agg.filter(a => a.n > 0).sort((x, y) => y.amt - x.amt);
+  }
+  function denByCategory(f, ig) {
+    const m = {};
+    D.categories.forEach(c => { m[c] = { category: c, n: 0, amt: 0, exp: 0, codes: [] }; });
+    for (const a of denByCarc(f, ig)) {
+      const t = m[a.category];
+      t.n += a.n; t.amt += a.amt; t.exp += a.exp; t.codes.push(a.carc);
+    }
+    return Object.values(m).sort((x, y) => y.amt - x.amt || y.n - x.n);
+  }
+  function projection(f, shares) {
+    const k = kpis(f), s = k.s;
+    let pn = 0, pa = 0, dupN = 0, dupA = 0;
+    const rows = denByCategory(f).map(c => {
+      const sh = (shares[c.category] ?? 0) / 100;
+      const n = c.n * sh, a = c.amt * sh;
+      pn += n; pa += a;
+      if (c.category === 'Duplicate') { dupN = n; dupA = a; }
+      return Object.assign({}, c, { share: sh * 100, prevN: n, prevA: a });
+    });
+    const idrNew = div(s.n_first_denied - pn, s.n_first_remit - dupN);
+    const idrdNew = div(s.amt_first_denied - pa, s.chg_first_remit - dupA);
+    return {
+      rows, s, prevN: pn, prevA: pa,
+      idr: k.idr, idrNew, idrd: k.idrd, idrdNew,
+      relN: k.idr && idrNew !== null ? 1 - idrNew / k.idr : null,   // relative fall in the count-based rate
+      relA: k.idrd && idrdNew !== null ? 1 - idrdNew / k.idrd : null // relative fall in the dollar-based rate
+    };
+  }
+  function monthsIn(f) { return f.q === 'all' ? months.length : monthQ.filter(q => q === f.q).length; }
+  function rpa(f, tasks, catchR) {
+    const k = kpis(f), s = k.s;
+    const vol = s.n_orig / monthsIn(f);
+    let hb = 0, ha = 0;
+    const rows = tasks.map(t => {
+      const share = t.share_from ? div(s[t.share_from], s.n_orig) : t.share / 100;
+      const b = vol * (share || 0) * t.minutes / 60;
+      const a = b * (1 - t.automatable / 100);
+      hb += b; ha += a;
+      return Object.assign({}, t, { shareUsed: share, hrsB: b, hrsA: a });
+    });
+    const elig = denByCategory(f).find(c => c.category === 'Eligibility');
+    const regCaught = s.n_reg_reject * catchR.registration_rejects / 100;
+    const eligCaught = (elig ? elig.n : 0) * catchR.eligibility_denials / 100;
+    return {
+      rows, vol, hb, ha, red: div(hb - ha, hb),
+      ccr: k.ccr, ccrNew: div(s.n_clean + regCaught, s.n_orig), regCaught,
+      idr: k.idr, idrNew: div(s.n_first_denied - eligCaught, s.n_first_remit), eligCaught,
+      regRejects: s.n_reg_reject, eligDenials: elig ? elig.n : 0
+    };
+  }
+  function monthly(f) {
+    const out = months.map(m => ({ month: m, rem: 0, den: 0, amt: 0 }));
+    for (const r of D.cube) if (pass(r, f, { q: true })) {
+      const o = out[r[3]]; o.rem += r[ix.n_first_remit]; o.den += r[ix.n_first_denied]; o.amt += r[ix.amt_first_denied];
+    }
+    out.forEach(o => { o.idr = div(o.den, o.rem); });
+    return out;
+  }
+  function payerMonth(f) {
+    const g = D.dims.payers.map(() => months.map(() => ({ rem: 0, den: 0 })));
+    for (const r of D.cube) if (pass(r, f, { payer: true, q: true })) {
+      const c = g[r[0]][r[3]]; c.rem += r[ix.n_first_remit]; c.den += r[ix.n_first_denied];
+    }
+    return g;
+  }
+  return { qOf, quarters, months, monthQ, sum, kpis, denByCarc, denByCategory, projection, rpa, monthly, payerMonth, monthsIn };
+};
+}
+</script>
+
+<script id="main">
+{
+const D = JSON.parse(document.getElementById('dashData').textContent);
+const R = RCMCalc(D);
+const A = D.assumptions;
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const state = { payer: 'all', form: 'all', sl: 'all', q: 'all' };
+const shares = Object.assign({}, A.preventable);
+const tasks = A.rpa_tasks.map(t => Object.assign({}, t));
+const catchR = Object.assign({}, A.rpa_catch);
+const targets = {};
+A.targets.forEach(t => { targets[t.key] = t.value; });
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'style') e.setAttribute('style', v);
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids) if (c !== null && c !== undefined) e.append(c);
+  return e;
+}
+const nf = new Intl.NumberFormat('en-US');
+const fInt = v => (v === null || v === undefined || isNaN(v) ? '–' : nf.format(Math.round(v)));
+const fPct = (v, d = 1) => (v === null || v === undefined || isNaN(v) ? '–' : (v * 100).toFixed(d) + '%');
+const fDays = (v, d = 1) => (v === null || v === undefined || isNaN(v) ? '–' : v.toFixed(d));
+function fMoney(v) {
+  if (v === null || v === undefined || isNaN(v)) return '–';
+  const a = Math.abs(v);
+  if (a >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
+  return '$' + Math.round(v);
+}
+const fMoneyFull = v => '$' + nf.format(Math.round(v));
+const mLabel = m => MN[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
+const mShort = m => MN[Number(m.slice(5, 7)) - 1] + " '" + m.slice(2, 4);
+function qLabel(q) {
+  const ms = R.months.filter(m => R.qOf(m) === q);
+  return q + ' (' + MN[Number(ms[0].slice(5, 7)) - 1] + '–' + MN[Number(ms[ms.length - 1].slice(5, 7)) - 1] + ' ' + ms[0].slice(0, 4) + ')';
+}
+const payerName = id => (D.dims.payers.find(p => p.id === id) || {}).name || id;
+const formOf = id => D.dims.forms.find(f => f.id === id);
+function csvCell(v) { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function toCsv(rows) { if (!rows.length) return ''; const h = Object.keys(rows[0]); return [h.map(csvCell).join(',')].concat(rows.map(r => h.map(k => csvCell(r[k])).join(','))).join('\n'); }
+function copyText(text, statusId) {
+  const st = $(statusId);
+  try {
+    navigator.clipboard.writeText(text).then(() => { st.textContent = 'Copied.'; }, () => { st.textContent = 'The browser blocked copying here.'; });
+  } catch (e) { st.textContent = 'The browser blocked copying here.'; }
+}
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+function showTip(t) {
+  tip.textContent = t.getAttribute('data-tip');
+  tip.style.display = 'block';
+  const r = t.getBoundingClientRect();
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = r.left + r.width / 2 - w / 2;
+  x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+  let y = r.top - h - 8;
+  if (y < 8) y = Math.min(r.bottom + 8, window.innerHeight - h - 8);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+document.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); });
+document.addEventListener('pointerout', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t && !t.contains(e.relatedTarget)) hideTip(); });
+document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); else hideTip(); });
+document.addEventListener('focusout', hideTip);
+window.addEventListener('scroll', hideTip, { passive: true });
+
+/* ---------- static text from data ---------- */
+$('title').textContent = D.headline.title;
+$('subtitle').textContent = D.headline.subtitle;
+for (const s of document.querySelectorAll('[data-meta]')) s.textContent = String(D.meta[s.getAttribute('data-meta')]);
+$('kpiSql').textContent = D.kpi_sql;
+$('lagMedian').textContent = fDays(D.lag_median, 0);
+
+/* ---------- filters ---------- */
+function fillSelect(sel, opts) { sel.replaceChildren(...opts.map(o => el('option', { value: o[0], text: o[1] }))); }
+fillSelect($('fPayer'), [['all', 'All payers']].concat(D.dims.payers.map(p => [p.id, p.name])));
+fillSelect($('fForm'), [['all', 'Both claim forms']].concat(D.dims.forms.map(f => [f.id, f.long])));
+fillSelect($('fSl'), [['all', 'All service lines']].concat(D.dims.service_lines.map(s => [s.name, s.name + ' (' + formOf(s.form).label + ')'])));
+fillSelect($('fQ'), [['all', 'All quarters']].concat(R.quarters.map(q => [q, qLabel(q)])));
+const fmap = { fPayer: 'payer', fForm: 'form', fSl: 'sl', fQ: 'q' };
+for (const id in fmap) $(id).addEventListener('change', e => { state[fmap[id]] = e.target.value; renderAll(); });
+$('fReset').addEventListener('click', () => {
+  for (const id in fmap) { state[fmap[id]] = 'all'; $(id).value = 'all'; }
+  renderAll();
+});
+function summary() {
+  const parts = [];
+  if (state.payer !== 'all') parts.push(payerName(state.payer));
+  if (state.form !== 'all') parts.push(formOf(state.form).long);
+  if (state.sl !== 'all') parts.push(state.sl);
+  if (state.q !== 'all') parts.push(qLabel(state.q));
+  return parts.length ? 'Showing ' + parts.join(' · ') + '. The headline above describes all claims.' : 'Showing all claims, dates of service ' + mLabel(D.meta.first_month) + ' to ' + mLabel(D.meta.last_month) + '.';
+}
+
+/* ---------- hero ---------- */
+let carcExport = [];
+function renderHero(k) {
+  const s = k.s;
+  $('kClaims').textContent = fInt(s.n_all_claims);
+  $('kClaimsS').textContent = fInt(s.n_orig) + ' original, ' + fInt(s.n_corrected) + ' corrected · ' + fMoney(s.chg_orig) + ' billed on originals';
+  $('kIdr').textContent = fPct(k.idr);
+  $('kIdrS').textContent = fInt(s.n_first_denied) + ' of ' + fInt(s.n_first_remit) + ' with a first response · ' + fPct(k.idrd) + ' by dollars';
+  $('kDen').textContent = fMoney(s.amt_first_denied);
+  $('kDenS').textContent = 'billed charges on initially denied claims · ' + fMoney(s.exp_first_denied) + ' at expected payment';
+  $('kNcr').textContent = fPct(k.ncr);
+  $('kNcrS').textContent = 'insurance view, ' + fInt(s.n_resolved) + ' resolved services';
+
+  const all = R.denByCarc(state);
+  const cats = R.denByCategory(state);
+  const hiCat = cats.length && cats[0].n > 0 ? cats[0].category : null;
+  const top = all.slice(0, 10);
+  const box = $('carcChart');
+  const totalAmt = all.reduce((a, c) => a + c.amt, 0);
+  if (!top.length) {
+    box.replaceChildren(el('p', { class: 'empty', text: 'No initial denials in this selection.' }));
+  } else {
+    const max = top[0].amt;
+    box.replaceChildren(...top.map(c => {
+      const hi = c.category === hiCat;
+      const t = 'CARC ' + c.carc + ': ' + c.label + '\nCategory: ' + c.category + '\n' + fInt(c.n) + ' denials · ' + fMoneyFull(c.amt) + ' billed charges\n' + fMoneyFull(c.exp) + ' expected payment on those claims\n' + fPct(c.amt / totalAmt) + ' of denied charges';
+      return el('div', { class: 'brow', role: 'listitem', tabindex: '0', 'data-tip': t, 'aria-label': 'CARC ' + c.carc + ', ' + c.label + ', ' + c.category + ', ' + fMoney(c.amt) + ', ' + fInt(c.n) + ' denials' },
+        el('div', { class: 'blab' }, el('b', { text: c.carc }), ' · ' + c.label, el('span', { class: 'cat', text: c.category })),
+        el('div', { class: 'btrack' }, el('div', { class: 'bar' + (hi ? ' hi' : ''), style: 'width:' + (c.amt / max * 78).toFixed(2) + '%' }), el('span', { class: 'bval', text: fMoney(c.amt) })));
+    }));
+  }
+  $('carcKey').replaceChildren(
+    el('span', null, el('span', { class: 'sw', style: 'background:var(--rose)' }), hiCat ? hiCat + ' (costliest category here)' : 'Costliest category'),
+    el('span', null, el('span', { class: 'sw', style: 'background:var(--dusk)' }), 'Other categories'));
+  carcExport = all.map(c => ({ CARC: c.carc, Label: c.label, Category: c.category, Denials: c.n, 'Denied charges': c.amt.toFixed(2), 'Expected payment': c.exp.toFixed(2), 'Share of denied charges': (c.amt / totalAmt * 100).toFixed(1) + '%' }));
+  $('carcTable').tBodies[0].replaceChildren(...all.map(c => el('tr', null,
+    el('td', { text: c.carc }), el('td', { text: c.label }), el('td', { text: c.category }), el('td', { text: fInt(c.n) }),
+    el('td', { text: fMoneyFull(c.amt) }), el('td', { text: fMoneyFull(c.exp) }), el('td', { text: fPct(c.amt / totalAmt) }))));
+  placeFigs();
+}
+
+/* figures float in the chart's empty corner when there is room, otherwise sit above it */
+const heroGrid = $('heroGrid');
+function placeFigs() {
+  heroGrid.classList.remove('figsBelow');
+  const figs = $('figs');
+  if (getComputedStyle(figs).position !== 'absolute') return;
+  const fr = figs.getBoundingClientRect();
+  for (const row of document.querySelectorAll('#carcChart .brow')) {
+    const rr = row.getBoundingClientRect();
+    if (rr.bottom < fr.top || rr.top > fr.bottom) continue;
+    const v = row.querySelector('.bval') || row;
+    const lab = row.querySelector('.blab');
+    const right = Math.max(v.getBoundingClientRect().right, lab ? lab.getBoundingClientRect().right : 0);
+    if (right > fr.left - 16) { heroGrid.classList.add('figsBelow'); return; }
+  }
+}
+let heroW = 0;
+const roHero = new ResizeObserver(() => { const w = heroGrid.clientWidth; if (w !== heroW) { heroW = w; placeFigs(); } });
+roHero.observe(heroGrid);
+
+/* ---------- categories + trend ---------- */
+let catExport = [];
+function renderCategories() {
+  const cats = R.denByCategory(state);
+  const tn = cats.reduce((a, c) => a + c.n, 0), ta = cats.reduce((a, c) => a + c.amt, 0);
+  const maxSh = Math.max(...cats.map(c => (ta ? c.amt / ta : 0)), 0.0001);
+  $('catTable').tBodies[0].replaceChildren(...cats.map((c, i) => el('tr', null,
+    el('td', null, c.category, el('span', { class: 'met', text: c.codes.length ? 'CARC ' + c.codes.join(', ') : 'none in this selection' })),
+    el('td', { text: fInt(c.n) }),
+    el('td', { text: fPct(tn ? c.n / tn : null) }),
+    el('td', { text: fMoney(c.amt) }),
+    el('td', null, fPct(ta ? c.amt / ta : null), el('div', { class: 'minibar' + (i === 0 && c.amt > 0 ? ' hi' : ''), style: 'width:' + (ta ? c.amt / ta / maxSh * 100 : 0).toFixed(1) + '%' })))),
+    el('tr', { class: 'total' }, el('td', { text: 'All categories' }), el('td', { text: fInt(tn) }), el('td', { text: tn ? '100%' : '–' }), el('td', { text: fMoney(ta) }), el('td', { text: ta ? '100%' : '–' })));
+  catExport = cats.map(c => ({ Category: c.category, 'CARC codes': c.codes.join(' '), Denials: c.n, 'Share of denials': tn ? (c.n / tn * 100).toFixed(1) + '%' : '', 'Denied charges': c.amt.toFixed(2), 'Share of charges': ta ? (c.amt / ta * 100).toFixed(1) + '%' : '' }));
+}
+
+const trendBox = $('trend');
+let trendW = 0;
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs, text) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; }
+function drawTrend() {
+  const W = trendBox.clientWidth;
+  if (!W) return;
+  trendW = W;
+  const data = R.monthly(state);
+  const H = 260, ml = 46, mr = 12, mt = 14, mb = 34;
+  const vals = data.map(d => d.idr).filter(v => v !== null);
+  const svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Line chart of initial denial rate by month of service' });
+  if (!vals.length) { trendBox.replaceChildren(el('p', { class: 'empty', text: 'No claims with a payer response in this selection.' })); return; }
+  const ymax = Math.max(0.05, Math.ceil(Math.max(...vals) * 20) / 20);
+  const x = i => ml + (W - ml - mr) * (data.length === 1 ? 0.5 : i / (data.length - 1));
+  const y = v => mt + (H - mt - mb) * (1 - v / ymax);
+  const g = sv('g', { class: 'grid' });
+  const steps = Math.round(ymax / 0.05);
+  const every = steps > 6 ? 2 : 1;
+  for (let i = 0; i <= steps; i += every) {
+    const v = i * 0.05;
+    g.append(sv('line', { x1: ml, x2: W - mr, y1: y(v), y2: y(v) }));
+    svg.append(sv('text', { x: ml - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'ax' }, Math.round(v * 100) + '%'));
+  }
+  svg.prepend(g);
+  const labelEvery = W < 520 ? 3 : (W < 760 ? 2 : 1);
+  data.forEach((d, i) => {
+    if (i % labelEvery === 0) svg.append(sv('text', { x: x(i), y: H - 10, 'text-anchor': 'middle', class: 'ax' }, mShort(d.month)));
+  });
+  let path = '';
+  data.forEach((d, i) => { if (d.idr !== null) path += (path ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(d.idr).toFixed(1); });
+  svg.append(sv('path', { d: path, fill: 'none', stroke: 'var(--rose)', 'stroke-width': 2.5 }));
+  const step = (W - ml - mr) / Math.max(1, data.length - 1);
+  data.forEach((d, i) => {
+    if (d.idr === null) return;
+    const out = state.q !== 'all' && R.qOf(d.month) !== state.q;
+    svg.append(sv('circle', { cx: x(i), cy: y(d.idr), r: 4.5, fill: out ? 'var(--dusk)' : 'var(--rose)' }));
+    const hit = sv('rect', { x: x(i) - step / 2, y: mt, width: step, height: H - mt - mb, fill: 'transparent', tabindex: 0,
+      'data-tip': mLabel(d.month) + '\nInitial denial rate ' + fPct(d.idr) + '\n' + fInt(d.den) + ' denied of ' + fInt(d.rem) + ' with a first response\n' + fMoney(d.amt) + ' denied charges',
+      'aria-label': mLabel(d.month) + ', initial denial rate ' + fPct(d.idr) });
+    svg.append(hit);
+  });
+  trendBox.replaceChildren(svg);
+}
+const roTrend = new ResizeObserver(() => { if (trendBox.clientWidth !== trendW) drawTrend(); });
+roTrend.observe(trendBox);
+
+/* ---------- claim forms ---------- */
+function renderForms() {
+  $('formCards').replaceChildren(...D.dims.forms.map(f => {
+    const k = R.kpis(Object.assign({}, state, { form: f.id }));
+    const s = k.s;
+    const cats = R.denByCategory(Object.assign({}, state, { form: f.id }));
+    const card = el('div', { class: 'panel' }, el('h3', { text: f.long }));
+    if (!s.n_all_claims) { card.append(el('p', { class: 'empty', text: 'No claims of this type in the current selection.' })); return card; }
+    const sls = D.dims.service_lines.filter(x => x.form === f.id).map(x => x.name).join(', ');
+    card.append(el('p', { class: 'note', style: 'margin:0', text: sls }));
+    const kv = el('dl', { class: 'kv' });
+    const add = (a, b) => kv.append(el('dt', { text: a }), el('dd', { text: b }));
+    add('Claim records', fInt(s.n_all_claims));
+    add('Original claims', fInt(s.n_orig));
+    add('Billed charges, originals', fMoney(s.chg_orig));
+    add('Initial denial rate', fPct(k.idr));
+    add('Denied charges', fMoney(s.amt_first_denied));
+    add('Clean claim rate', fPct(k.ccr));
+    add('NCR, insurance view', fPct(k.ncr));
+    add('Costliest denial category', cats[0] && cats[0].n ? cats[0].category : '–');
+    card.append(kv);
+    return card;
+  }));
+}
+function renderStaticRefs() {
+  $('codeSets').replaceChildren(...D.code_sets.map(c => el('li', null, el('span', { text: c.item }), el('span', { text: fInt(c.value) }))));
+  $('procTable').tBodies[0].replaceChildren(...D.procedures.map(p => el('tr', null,
+    el('td', null, el('b', { text: p.procedure_code }), ' ' + p.procedure_label, el('span', { class: 'met', text: p.claim_form_label })),
+    el('td', { text: p.code_set }), el('td', { text: fInt(p.n_denied) }), el('td', { text: fPct(p.initial_denial_rate) }), el('td', { text: fMoney(p.amt_denied) }))));
+  $('arTable').tBodies[0].replaceChildren(...D.open_status.map(r => el('tr', { class: r.status_group === 'Open' ? 'sel' : null },
+    el('td', null, r.resolution_status, el('span', { class: 'met', text: r.status_group === 'Open' ? 'counted in open AR' : 'not counted' })),
+    el('td', { text: fInt(r.n_encounters) }), el('td', { text: fMoney(r.charges) }))));
+  $('roadmap').replaceChildren(...D.roadmap.map(r => el('article', { class: 'panel card' },
+    el('h3', { text: r.title }),
+    el('p', { class: 'ev', text: 'From the data: ' + r.evidence }),
+    el('dl', null, el('dt', { text: 'What to do' }), el('dd', { text: r.what }), el('dt', { text: 'Owner' }), el('dd', { text: r.owner }), el('dt', { text: 'Measure to watch' }), el('dd', { text: r.measure })))));
+}
+
+/* ---------- scorecard ---------- */
+const SC = [
+  { key: 'ar_days', get: k => k.ar, fmt: v => fDays(v), scale: 1 },
+  { key: 'idr', get: k => k.idr, fmt: v => fPct(v), scale: 100 },
+  { key: 'ccr', get: k => k.ccr, fmt: v => fPct(v), scale: 100 },
+  { key: 'ncr', get: k => k.ncr, fmt: v => fPct(v), scale: 100 },
+  { key: 'fprr', get: k => k.fprr, fmt: v => fPct(v), scale: 100 },
+  { key: 'dtp', get: k => k.dtp, fmt: v => fDays(v), scale: 1 }
+];
+const tDir = {};
+A.targets.forEach(t => { tDir[t.key] = t.dir; });
+function renderTargetInputs() {
+  $('targets').replaceChildren(...A.targets.map(t => {
+    const inp = el('input', { type: 'number', id: 't_' + t.key, step: t.unit === '%' ? '0.5' : '1', min: '0', value: t.value, inputmode: 'decimal' });
+    inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isNaN(v)) { targets[t.key] = v; renderScore(); } });
+    return el('label', { class: 'f', for: 't_' + t.key }, t.label + ' target (' + (t.dir === 'max' ? 'at most' : 'at least') + ', ' + t.unit + ')', inp, el('span', { class: 'note', text: 'illustrative target, edit to your own' }));
+  }));
+}
+let scoreExport = [];
+function judge(key, v) {
+  if (v === null || v === undefined) return null;
+  const m = SC.find(x => x.key === key);
+  const val = v * m.scale;
+  return tDir[key] === 'max' ? val <= targets[key] : val >= targets[key];
+}
+function renderScore() {
+  const rows = D.dims.payers.map(p => ({ id: p.id, name: p.name, k: R.kpis(Object.assign({}, state, { payer: p.id })) }));
+  rows.push({ id: 'all', name: 'All payers', k: R.kpis(Object.assign({}, state, { payer: 'all' })) });
+  scoreExport = [];
+  $('scoreTable').tBodies[0].replaceChildren(...rows.map(r => {
+    let met = 0, n = 0;
+    const exp = { Payer: r.name };
+    const tds = SC.map(m => {
+      const v = m.get(r.k);
+      const ok = judge(m.key, v);
+      if (ok !== null) { n++; if (ok) met++; }
+      exp[A.targets.find(t => t.key === m.key).label] = m.fmt(v);
+      return el('td', null, m.fmt(v), ok === null ? null : el('span', { class: ok ? 'met' : 'miss', text: ok ? 'met' : 'missed' }));
+    });
+    exp['Targets met'] = met + ' of ' + n;
+    scoreExport.push(exp);
+    const tr = el('tr', { class: r.id === 'all' ? 'total' : (r.id === state.payer ? 'sel' : null), 'aria-current': r.id === state.payer ? 'true' : null },
+      el('td', null, r.name, r.k.s.n_orig ? el('span', { class: 'met', text: fInt(r.k.s.n_orig) + ' original claims' }) : el('span', { class: 'met', text: 'no claims in this selection' })),
+      ...tds, el('td', { text: n ? met + ' of ' + n : '–' }));
+    return tr;
+  }));
+}
+
+/* ---------- heat ---------- */
+function renderHeat() {
+  const g = R.payerMonth(state);
+  const thead = $('heatTable').tHead;
+  thead.replaceChildren(el('tr', null, el('th', { text: 'Payer' }), ...R.months.map(m => el('th', { class: state.q !== 'all' && R.qOf(m) !== state.q ? 'out' : null, text: mShort(m) }))));
+  let lo = Infinity, hi = -Infinity;
+  g.forEach(row => row.forEach(c => { if (c.rem) { const v = c.den / c.rem; lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+  const mix = (a, b, t) => Math.round(a + (b - a) * t);
+  const col = t => 'rgb(' + mix(58, 255, t) + ',' + mix(40, 143, t) + ',' + mix(72, 163, t) + ')';
+  $('heatTable').tBodies[0].replaceChildren(...D.dims.payers.map((p, pi) => el('tr', { class: p.id === state.payer ? 'sel' : null },
+    el('td', { text: p.name + (p.id === state.payer ? ' (selected)' : '') }),
+    ...R.months.map((m, mi) => {
+      const c = g[pi][mi];
+      const out = state.q !== 'all' && R.qOf(m) !== state.q;
+      if (!c.rem) return el('td', { class: out ? 'out' : null }, el('div', { class: 'cell', text: '–' }));
+      const v = c.den / c.rem;
+      const t = hi > lo ? (v - lo) / (hi - lo) : 0.5;
+      return el('td', { class: out ? 'out' : null }, el('div', { class: 'cell', tabindex: '0', style: 'background:' + col(t) + ';color:' + (t > 0.62 ? '#1a0f1f' : '#fff'),
+        'data-tip': p.name + ', ' + mLabel(m) + '\nInitial denial rate ' + fPct(v) + '\n' + fInt(c.den) + ' denied of ' + fInt(c.rem) + ' with a first response',
+        text: (v * 100).toFixed(0) + '%' }));
+    }))));
+}
+
+/* ---------- projection ---------- */
+function res(v, l, s, hi) { return el('div', { class: 'res' }, el('div', { class: 'v' + (hi ? ' hi' : ''), text: v }), el('div', { class: 'l', text: l }), s ? el('div', { class: 's', text: s }) : null); }
+function sliderCell(id, value, onInput, label) {
+  const inp = el('input', { type: 'range', id, min: '0', max: '100', step: '5', value, 'aria-label': label });
+  const out = el('output', { for: id, text: value + '%' });
+  inp.addEventListener('input', () => { out.textContent = inp.value + '%'; onInput(Number(inp.value)); });
+  return el('td', { class: 'ctl' }, el('span', { class: 'slider' }, inp, out));
+}
+function buildProjTable() {
+  const p = R.projection(state, shares);
+  $('projTable').tBodies[0].replaceChildren(...p.rows.map(c => el('tr', null,
+    el('td', { text: c.category }), el('td', { text: fInt(c.n) }), el('td', { text: fMoney(c.amt) }),
+    sliderCell('pv_' + c.category.replace(/\W/g, ''), shares[c.category] ?? 0, v => { shares[c.category] = v; updateProj(); }, 'Share of ' + c.category + ' denials preventable'),
+    el('td', { 'data-prev': c.category, text: fInt(c.prevN) }))));
+  updateProj();
+}
+function updateProj() {
+  const p = R.projection(state, shares);
+  for (const c of p.rows) { const td = document.querySelector('[data-prev="' + c.category + '"]'); if (td) td.textContent = fInt(c.prevN); }
+  $('projResults').replaceChildren(
+    res(fPct(p.idr), 'Initial denial rate now', fInt(p.s.n_first_denied) + ' denials'),
+    res(fPct(p.idrNew), 'Projected initial denial rate', fInt(p.prevN) + ' denials prevented', true),
+    res(fPct(p.relN, 0), 'Relative reduction in denial rate', 'by claim count'),
+    res(fPct(p.relA, 0), 'Relative reduction by dollars', fMoney(p.prevA) + ' of ' + fMoney(p.s.amt_first_denied) + ' denied charges'));
+}
+
+/* ---------- RPA ---------- */
+function buildRpaTable() {
+  const r = R.rpa(state, tasks, catchR);
+  $('rpaTable').tBodies[0].replaceChildren(...r.rows.map((t, i) => {
+    let shareCell;
+    if (t.share_from) {
+      shareCell = el('td', { 'data-share': t.id }, fPct(t.shareUsed), el('span', { class: 'met', text: 'from data' }));
+    } else {
+      const inp = el('input', { type: 'number', id: 'rs_' + t.id, min: '0', max: '100', step: '5', value: t.share, 'aria-label': 'Share of claims needing ' + t.label + ', percent', inputmode: 'decimal' });
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isNaN(v)) { tasks[i].share = Math.max(0, Math.min(100, v)); updateRpa(); } });
+      shareCell = el('td', null, inp, el('span', { class: 'met', text: 'assumption, %' }));
+    }
+    const mi = el('input', { type: 'number', id: 'rm_' + t.id, min: '0', step: '1', value: t.minutes, 'aria-label': 'Minutes per ' + t.label, inputmode: 'decimal' });
+    mi.addEventListener('input', () => { const v = parseFloat(mi.value); if (!isNaN(v)) { tasks[i].minutes = Math.max(0, v); updateRpa(); } });
+    return el('tr', null, el('td', { text: t.label }), shareCell, el('td', null, mi),
+      sliderCell('ra_' + t.id, t.automatable, v => { tasks[i].automatable = v; updateRpa(); }, 'Share of ' + t.label + ' time automated'),
+      el('td', { 'data-hb': t.id }), el('td', { 'data-ha': t.id }));
+  }));
+  $('catchReg').value = catchR.registration_rejects; $('catchRegO').textContent = catchR.registration_rejects + '%';
+  $('catchElig').value = catchR.eligibility_denials; $('catchEligO').textContent = catchR.eligibility_denials + '%';
+  updateRpa();
+}
+function updateRpa() {
+  const r = R.rpa(state, tasks, catchR);
+  for (const t of r.rows) {
+    const b = document.querySelector('[data-hb="' + t.id + '"]'), a = document.querySelector('[data-ha="' + t.id + '"]');
+    if (b) b.textContent = fInt(t.hrsB);
+    if (a) a.textContent = fInt(t.hrsA);
+    if (t.share_from) { const s = document.querySelector('[data-share="' + t.id + '"]'); if (s) s.firstChild.textContent = fPct(t.shareUsed); }
+  }
+  $('rpaResults').replaceChildren(
+    res(fInt(r.vol), 'Original claims per month', 'in the current selection'),
+    res(fInt(r.hb), 'Manual hours per month now'),
+    res(fInt(r.ha), 'Manual hours per month with automation'),
+    res(fPct(r.red, 0), 'Reduction in manual processing time', null, true));
+  $('catchResults').replaceChildren(
+    res(fPct(r.ccr), 'Clean claim rate now', fInt(r.regRejects) + ' registration-type rejects'),
+    res(fPct(r.ccrNew), 'Clean claim rate with the eligibility bot', fInt(r.regCaught) + ' rejects avoided', true),
+    res(fPct(r.idr), 'Initial denial rate now', fInt(r.eligDenials) + ' eligibility denials'),
+    res(fPct(r.idrNew), 'Initial denial rate with the eligibility bot', fInt(r.eligCaught) + ' eligibility denials avoided'));
+}
+$('catchReg').addEventListener('input', e => { catchR.registration_rejects = Number(e.target.value); $('catchRegO').textContent = e.target.value + '%'; updateRpa(); });
+$('catchElig').addEventListener('input', e => { catchR.eligibility_denials = Number(e.target.value); $('catchEligO').textContent = e.target.value + '%'; updateRpa(); });
+$('projReset').addEventListener('click', () => { Object.assign(shares, A.preventable); buildProjTable(); });
+$('rpaReset').addEventListener('click', () => { A.rpa_tasks.forEach((t, i) => { tasks[i] = Object.assign({}, t); }); Object.assign(catchR, A.rpa_catch); buildRpaTable(); });
+
+/* ---------- copy + export ---------- */
+$('copyCarc').addEventListener('click', () => copyText(toCsv(carcExport), 'copyCarcS'));
+$('copyCat').addEventListener('click', () => copyText(toCsv(catExport), 'copyCatS'));
+$('copyScore').addEventListener('click', () => copyText(toCsv(scoreExport), 'copyScoreS'));
+$('copySql').addEventListener('click', () => copyText(D.kpi_sql, 'copySqlS'));
+addEventListener('claude:export', e => e.detail.setRows('#carcTable', carcExport));
+addEventListener('claude:export', e => e.detail.setRows('#catTable', catExport));
+addEventListener('claude:export', e => e.detail.setRows('#scoreTable', scoreExport));
+
+/* ---------- render ---------- */
+function renderAll() {
+  const k = R.kpis(state);
+  $('fsummary').textContent = summary();
+  renderHero(k);
+  renderCategories();
+  drawTrend();
+  renderForms();
+  renderScore();
+  renderHeat();
+  buildProjTable();
+  buildRpaTable();
+  $('lagMean').textContent = fDays(k.lag, 1);
+}
+renderTargetInputs();
+renderStaticRefs();
+renderAll();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeFigs);
+}
+</script>
+</body>
+</html>
